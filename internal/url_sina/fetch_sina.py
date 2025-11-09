@@ -6,7 +6,8 @@ import re
 import getopt
 import urllib2
 import time
-
+import gzip
+from StringIO import StringIO
 
 # The fucking SINA, need add "Referer":"http://finance.sina.com.cn", otherwise will occur error!
 common_sn_fetch = {
@@ -109,7 +110,144 @@ def get_price_list(code):
 	print stockData[:100]
 	return
 
-	
+total_headers = {
+    'Accept'            : 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+    'Accept-Language'   : 'zh-CN,zh;q=0.9',
+    'Cache-Control'     : 'max-age=0',
+    'User-Agent'        : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36'
+}
 
+def get_stk_total_num_bySina():
+	u_param = "node=hs_a"
+	url_req = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeStockCount"
+	url = "%s?%s" %(url_req, u_param)
+	#print("SNu=", url)
+	req = urllib2.Request(url, headers=total_headers)
+	LOOP_COUNT = 0
+	while LOOP_COUNT<3:
+		try:
+			resp   = urllib2.urlopen(req, timeout=10)
+			raw    = resp.read()           # 此时是 str（2.7 里的 bytes 和 str 不区分）
+			num_str = json.loads(raw)      # 返回的如果是纯数字，data 就是 int/long
+			data = json.loads(num_str)
+			#print('total num:', repr(data), type(data))
+			return data
+		except Exception as e:
+			if LOOP_COUNT==2:
+				print "Error:", e
+			LOOP_COUNT += 1
+			continue
+		else:
+			break
+	print("Get Sina total num fail")
+	return -1
+
+def fetch_each_page_data_bySina(curpage, numPerPage=80, sortVal='symbol', upDown=1):
+	u_param = "page=%d&num=%d&sort=%s&asc=%d&node=hs_a&symbol=&_s_r_a=page"
+	url_req = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData"
+	url = (url_req + '?' + u_param) % (curpage, numPerPage, sortVal, upDown)
+	#print("SNu2=", url)
+	req = urllib2.Request(url)
+	req.add_header('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36')
+	req.add_header('Accept', '*/*')
+	req.add_header('Accept-Encoding', 'gzip, deflate')
+	req.add_header('Accept-Language', 'zh-CN,zh;q=0.9')
+
+	raw = ''
+	resp = None
+	LOOP_COUNT = 0
+	while LOOP_COUNT<3:
+		try:
+			resp   = urllib2.urlopen(req, timeout=10)
+			raw    = resp.read()
+			#print('raw: tp', type(raw))
+		except Exception as e:
+			if LOOP_COUNT==2:
+				print "Error:", e
+			LOOP_COUNT += 1
+			time.sleep(2)
+			continue
+		else:
+			break
+	if resp is None:
+		print "Please check data from Sina1 at", curpage
+		exit(1)
+
+	try:
+		if resp.info().get('Content-Encoding') == 'gzip':
+			#print "Compress gzip"
+			raw = gzip.GzipFile(fileobj=StringIO(raw)).read()
+		dic = json.loads(raw)
+		return 1, dic
+	except Exception as e:
+		print "Error:pg=", curpage, e
+		return 0
+	return 0, None
+
+'''
+#这个接口应该放到另外文件，处理JSON格式数据
+#一次获取80只个股的数据, JSON格式
+symbol			股票代码（带市场前缀）
+code			股票代码（纯数字）
+name			股票名称
+trade			最新成交价
+pricechange		涨跌额
+changepercent	涨跌幅（%）
+buy				买一价
+sell			卖一价
+settlement		昨日收盘价
+open			今日开盘价
+high			今日最高价
+low				今日最低价
+volume			成交量
+amount			成交额
+ticktime		最新成交时间
+per				市盈率（PE Ratio）
+pb				市净率（PB Ratio）
+mktcap			总市值
+nmc				流通市值
+turnoverratio	换手率（%）
+'''
+def handle_fetched_stk_data_bySina(new_st_list, dicJson):
+	#diffObj = dicJson['data']['diff']
+	for item in dicJson:
+		props = [''] * 26
+		#code = props[1]
+		#pre_close = props[9]
+		#line = array[i][2:]
+		#new_st_list.append(line.encode('gbk'))
+		if item['symbol'][:2]=='bj':
+			continue
+
+		#值为0.00，停牌阶段
+		if item['buy']==u'0.000' and item['sell']==u'0.000' and item['open']==u'0.000':
+			#print "FFFFFFF", item
+			continue
+		props[0] = '?'
+		props[1] = item['symbol'][2:]
+		props[2] = item['name']
+		props[3] = item['trade']
+		props[8] = item['volume']
+		props[9] = item['settlement']
+		props[10] = item['open']
+		props[11] = item['high']
+		props[12] = item['low']
+		#market_dt = "%d" % (item['f26'])
+		props[25] = "2020-10-10"
+		#if props[1] in ["603014","603118","603843","688588","000407","000851","300018","300131","300353"]:
+		#	print item
+
+		#if debug:
+		#	print props[1], props[25], type(item['f26'])
+		
+		#TODO: debug, can remove it
+		#if i==11:
+		#	if array[i]=='-':
+		#		print rank
+		#TODO: END
+		
+		new_st_list.append(props)
+	return
+	
 if __name__ == "__main__":
 	pass

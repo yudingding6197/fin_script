@@ -129,18 +129,32 @@ if __name__=='__main__':
 		if 'fupai' in juch_dict.iterkeys():
 			#print juch_dict['fupai']
 			check_fupai_item(stoday, juch_dict['fupai'], cur_day, q_dict, r_dict)
-		
+
 		print(cur_day)
 		if len(q_dict)>0:
 			print("QQQ =========")
-			for k in q_dict.keys(): print k, q_dict[k][0], '',q_dict[k][1], q_dict[k][2], q_dict[k][3]
+			#for k in q_dict.keys(): print k, q_dict[k][0], '',q_dict[k][1], q_dict[k][2], q_dict[k][3]
+			q_r_lst = sorted(q_dict.items(), key=lambda d:d[1][1], reverse=True)
+			for k in q_r_lst:
+				name = k[1][0]
+				if len(k[1][0])==6:
+					name += '  '
+				print k[0], name, k[1][1], k[1][2]
 		if len(r_dict)>0:
 			print("RRR =========")
+			#for k in r_dict.keys():
+			#	print k
 			r_flag = 1
 			#for k in r_dict.keys(): print k, r_dict[k][0], '',r_dict[k][1], r_dict[k][2], r_dict[k][3]
-			for k in r_dict.keys():
-				#print type(r_dict[k][0])
-				print k, r_dict[k][0], '',r_dict[k][1], r_dict[k][2], r_dict[k][3]
+			#for k in r_dict.keys():
+			#	print k, r_dict[k][0], '',r_dict[k][1], r_dict[k][2], r_dict[k][3]
+			s_r_lst = sorted(r_dict.items(), key=lambda d:d[1][1], reverse=True)
+			for k in s_r_lst:
+				name = k[1][0]
+				if len(k[1][0])==6:
+					name += '  '
+				print k[0], name, k[1][1], k[1][2]
+				
 		for k in stoday.lst_kbcx:
 			if not (k[2]=='DT' or k[2]=='YZDT'):
 				continue

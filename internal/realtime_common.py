@@ -12,6 +12,7 @@ import getopt
 import urllib2,time
 import datetime
 import threading
+import random
 
 from internal.url_dfcf.dc_hangqing import *
 from internal.url_dfcf.dc_hq_push import *
@@ -156,7 +157,7 @@ def checkZDTInfo(code, name, fpFlag, type, preStat):
 		count = getPreZDtDays(code, type, preStat)
 	return 0,count
 
-def query_stk(index, qryArgs, pageNum, qLock, st, sr, ps):
+def query_stk_dfcf(index, qryArgs, pageNum, qLock, st, sr, ps):
 	pageStr = index*pageNum + 1
 	pageEnd = pageStr + pageNum - 1
 	
@@ -176,7 +177,8 @@ def query_stk(index, qryArgs, pageNum, qLock, st, sr, ps):
 			break
 		if bnext==0:
 			break
-	#print("query_stk quit", index);
+		time.sleep(0.5)
+	#print("query_stk dfcf quit", index);
 	return
 	
 #sort mode：
@@ -194,10 +196,10 @@ def get_stk_code_by_dfcf(new_st_list, st='C', sr=-1, ps=80):
 
 	if totalpage==-1:
 		return totalpage
-	#print("Max Page", totalpage)
+	print("Max Page", totalpage)
 	
 	thrdNum = 4
-	pageNum = totalpage/4 + 1
+	pageNum = totalpage/thrdNum + 1
 	threadIdx = 0
 	threads = []
 	qryThread = [[] for i in range(thrdNum)]
@@ -207,7 +209,7 @@ def get_stk_code_by_dfcf(new_st_list, st='C', sr=-1, ps=80):
 	threadIdx = 0
 	for threadIdx in range(len(qryThread)):
 		qryArgs = qryThread[threadIdx]
-		t = threading.Thread(target=query_stk, args=(threadIdx, qryArgs, pageNum, lock, st, sr, ps))
+		t = threading.Thread(target=query_stk_dfcf, args=(threadIdx, qryArgs, pageNum, lock, st, sr, ps))
 		threads.append(t)
 
 	for item in threads:
@@ -234,6 +236,87 @@ def get_stk_code_by_dfcf(new_st_list, st='C', sr=-1, ps=80):
 	#	new_st_list.append(item[0:6])
 	'''
 	return 0
+
+def query_stk_sina(index, qryArgs, pageStr, pageEnd, numPerPage, sortVal, upDown, qLock):
+	debug = 0
+	if debug==1:
+		qLock.acquire()
+		print index, pageNum, pageStr, pageEnd
+		qLock.release()
+
+	curpage = pageStr
+	for curpage in range(pageStr, pageEnd+1):
+		time.sleep(random.uniform(2.0, 3.5))
+		bnext, dicJson = fetch_each_page_data_bySina(curpage, numPerPage, sortVal, upDown)
+		if bnext==0:
+			break
+		handle_fetched_stk_data_bySina(qryArgs, dicJson)
+		#if curpage==10:
+		#	break
+	#if index>=0:
+	#	print(index, qryArgs)
+	#print("query_stk sina quit", index);
+	return
+
+#src: 指定网站源，目前sina
+def get_all_stock_data_list(new_st_list, src='sina'):
+	totalStk = 0
+	numPerPage = 80
+	maxPageNum = 0
+
+	if src=='sina':
+		totalStk = get_stk_total_num_bySina()
+		numPerPage = 80
+		# 双斜杠不是注释，实现达到向上取整目的
+		maxPageNum = (totalStk + numPerPage - 1) // numPerPage
+	else:
+		print("Unknown source:'%s'" % (src))
+	if totalStk == -1:
+		exit(1)
+
+	thrdNum = 1
+	#每个线程查询页的数量，例如总共36，4个线程就是9；37/38/39，4个都是9
+	thrdPageNum = maxPageNum / thrdNum
+	threadIdx = 0
+	threads = []
+	qryThread = [[] for i in range(thrdNum)]
+	lock = threading.Lock()
+
+	#print("Get Page Info ", maxPageNum, thrdPageNum)
+	st = sr = ps = 0
+	'''
+	qryArgs作为参数传入，线程将查询的结果作为list放到 qryArgs中
+	计算每个线程起始页号，结束页号，页号从1开始，
+	通过任务平衡模式，每个任务最多多1个页面，假如
+	总数12，4个线程分别查询: [1-3], [4-6], [7-9], [10-12]，每个都是3页面
+	总数13，4个线程分别查询: [1-4], [5-7], [8-10], [11-13]，第1个是4页面，其余是3
+	总数14，4个线程分别查询: [1-4], [5-8], [9-11], [12-14]，第1、2是4页面，其余是3
+	'''
+	threadIdx = 0
+	headPage = tailPage = 1
+	for threadIdx in range(len(qryThread)):
+		qryArgs = qryThread[threadIdx]
+		tailPage = headPage + (thrdPageNum-1)
+		#有余数，从第[0]个线程开始多加1个页
+		if maxPageNum%thrdNum > threadIdx:
+			tailPage += 1
+		t = threading.Thread(target=query_stk_sina, args=(threadIdx, qryArgs, headPage, tailPage, numPerPage, 'symbol', 1, lock))
+		#从结束页面的下一个作为新的起始页面
+		headPage = tailPage + 1
+		threads.append(t)
+
+	for item in threads:
+		item.start()
+	for item in threads:
+		item.join()
+	
+	threadIdx = 0
+	for threadIdx in range(len(qryThread)):
+		if qryThread[threadIdx] == []:
+			print ("Warning: Empty data")
+			exit(0)
+		new_st_list.extend(qryThread[threadIdx])
+	return
 
 if __name__=="__main__":
 	print "Realtime Common Interface"

@@ -320,7 +320,9 @@ if __name__=='__main__':
 	'''
 	#通过条件查询所有STK, start from 000001
 	st_all_list = []
-	ret = get_stk_code_by_dfcf(st_all_list, 'A', 0)
+	#MD: DFCF NOT available !!!
+	#ret = get_stk_code_by_dfcf(st_all_list, 'A', 0)
+	ret = get_all_stock_data_list(st_all_list, 'sina')
 	log_output(sys._getframe().f_code.co_name,sys._getframe().f_lineno)
 	#ret = get_stk_code_by_cond1(st_all_list, 'A', 0)
 	if ret==-1:
@@ -444,7 +446,7 @@ if __name__=='__main__':
 	#list = sorted(stcsItem.lst_nb, reverse=True, key=lambda x:(x[2], x[4]))
 	
 	lst_zt_sort = sorted(stcsItem.lst_zt_nb, reverse=True, key=lambda x:x[4])
-	lst_not_zt_sort = sorted(stcsItem.lst_non_zt_nb, reverse=True, key=lambda x:x[2])
+	lst_not_zt_sort = sorted(stcsItem.lst_non_zt_nb, reverse=False, key=lambda x:x[2])
 	# lst_non_zt_nb
 	#print lst_zt_sort
 	#print "===="
@@ -494,7 +496,7 @@ if __name__=='__main__':
 		print str
 	'''
 	lst_dt_sort = sorted(stcsItem.lst_dt_jc, reverse=True, key=lambda x:x[4])
-	lst_not_dt_sort = sorted(stcsItem.lst_non_dt_jc, reverse=True, key=lambda x:x[2])
+	lst_not_dt_sort = sorted(stcsItem.lst_non_dt_jc, reverse=False, key=lambda x:x[2])
 	str = ''
 	if len(stcsItem.lst_jc)>0:
 		print "JC:"

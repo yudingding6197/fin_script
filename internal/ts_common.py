@@ -1653,9 +1653,7 @@ def get_all_stk_info(st_list, dc_data, today_open, stcsItem):
 			stockInfo = []
 			code = cur_list[index]
 			# Ignore KCB TODO: support it
-			if (code[0:3]=='688'):
-				#print("Filter " + code)
-				continue
+			print("=================== run here")
 			index += 1
 			if sysstr=="Windows":
 				name = row[0].encode('gbk')

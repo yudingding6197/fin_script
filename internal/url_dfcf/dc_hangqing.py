@@ -248,7 +248,7 @@ def get_each_page_data(new_st_list, curpage, st='A', sr=-1, ps=80):
 		else:
 			break
 	if response is None:
-		print "Please check data from DongCai at", curpage
+		print "Please check data from DongCai1 at", curpage
 		return -1
 
 	line = response.decode('utf8')
@@ -304,7 +304,7 @@ def get_each_page_data1(new_st_list, curpage, st='A', sr=-1, ps=80):
 		else:
 			break
 	if response is None:
-		print "Please check data from DongCai at", curpage
+		print "Please check data from DongCai2 at", curpage
 		return -1
 
 	content = response.read()
@@ -379,7 +379,7 @@ def get_stk_max_page(curpage, st='A', sr=-1, ps=80):
 		else:
 			break
 	if response is None:
-		print "Please check data from DongCai at", curpage
+		print "Please check data from DongCai3 at", curpage
 		return -1
 
 	content = response.read()
@@ -616,3 +616,44 @@ def getNoOpenYZB(yz_list):
 			yz_list.append(item)
 	return
 	
+def fetch_page_data_byDFCF(curpage, numPerPage=100, sortVal='symbol', upDown=1):
+	u_param = "page=%d&num=%d&sort=%s&asc=%d&node=hs_a&symbol=&_s_r_a=page"
+	url_req = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData"
+	url = (url_req + '?' + u_param) % (curpage, numPerPage, sortVal, upDown)
+	#print("SNu2=", url)
+	req = urllib2.Request(url)
+	req.add_header('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36')
+	req.add_header('Accept', '*/*')
+	req.add_header('Accept-Encoding', 'gzip, deflate')
+	req.add_header('Accept-Language', 'zh-CN,zh;q=0.9')
+
+	raw = ''
+	resp = None
+	LOOP_COUNT = 0
+	while LOOP_COUNT<3:
+		try:
+			resp   = urllib2.urlopen(req, timeout=10)
+			raw    = resp.read()
+			#print('raw: tp', type(raw))
+		except Exception as e:
+			if LOOP_COUNT==2:
+				print "Error:", e
+			LOOP_COUNT += 1
+			time.sleep(2)
+			continue
+		else:
+			break
+	if resp is None:
+		print "Please check data from Sina1 at", curpage
+		exit(1)
+
+	try:
+		if resp.info().get('Content-Encoding') == 'gzip':
+			#print "Compress gzip"
+			raw = gzip.GzipFile(fileobj=StringIO(raw)).read()
+		dic = json.loads(raw)
+		return 1, dic
+	except Exception as e:
+		print "Error:pg=", curpage, e
+		return 0
+	return 0, None
