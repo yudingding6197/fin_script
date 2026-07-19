@@ -188,8 +188,8 @@ if __name__=='__main__':
 
 		if item[1].find("ST")>=0:
 			#print item[0],item[1]
-			zt_price1 = preClose * 1.05
-			dt_price1 = preClose * 0.95
+			zt_price1 = preClose * 1.1
+			dt_price1 = preClose * 0.9
 		else:
 			zt_price1 = preClose * 1.1
 			dt_price1 = preClose * 0.9

@@ -153,8 +153,8 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 
 	#获取ZT
 	if b_ST==1:
-		zt_price1 = pre_close * 1.05
-		dt_price1 = pre_close * 0.95
+		zt_price1 = pre_close * 1.1
+		dt_price1 = pre_close * 0.9
 	elif code[:3] in G_LARGE_FLUC:
 		mkDt = datetime.datetime.strptime(market_date, '%Y-%m-%d').date()
 		pre5Dt = datetime.datetime.strptime(pre5_date, '%Y-%m-%d').date()

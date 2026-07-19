@@ -96,8 +96,8 @@ def analyze_status2(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tr
 
 	#获取ZT
 	if b_ST==1:
-		zt_price1 = pre_close * 1.05
-		dt_price1 = pre_close * 0.95
+		zt_price1 = pre_close * 1.1
+		dt_price1 = pre_close * 0.9
 	else:
 		zt_price1 = pre_close * 1.1
 		dt_price1 = pre_close * 0.9

@@ -1271,8 +1271,8 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 
 	#ªÒ»°ZT
 	if b_ST==1:
-		zt_price1 = pre_close * 1.05
-		dt_price1 = pre_close * 0.95
+		zt_price1 = pre_close * 1.1
+		dt_price1 = pre_close * 0.9
 	else:
 		zt_price1 = pre_close * 1.1
 		dt_price1 = pre_close * 0.9
