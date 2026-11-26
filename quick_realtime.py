@@ -246,17 +246,25 @@ def is_trading_time(dt=None):
 	交易时间: 周一到周五 9:30-11:30, 13:00-15:00
 	午休 11:30-13:00 也不允许执行 -a
 	周末任意时间都可以执行 -a
+	法定节假日(非交易日)任意时间都可以执行 -a
 	"""
 	if dt is None:
 		dt = datetime.datetime.now()
 	hour = dt.hour
 	minute = dt.minute
 	weekday = dt.weekday()  # 0=周一, 4=周五, 5=周六, 6=周日
-	
+
 	# 周末: 任意时间都允许
 	if weekday >= 5:
 		return False
-	
+
+	# 法定节假日(非交易日): 任意时间都允许
+	try:
+		init_trade_list()
+		if is_trade_date('%d-%02d-%02d' % (dt.year, dt.month, dt.day)) is False:
+			return False
+	except:
+		pass
 	# 工作日: 判断是否在交易时段内
 	# 上午交易: 9:30-11:30
 	morning_start = datetime.time(9, 30)

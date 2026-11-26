@@ -316,6 +316,9 @@ def get_all_stock_data_list(new_st_list, src='sina'):
 			print ("Warning: Empty data")
 			exit(0)
 		new_st_list.extend(qryThread[threadIdx])
+
+	#名称修正：新浪接口对部分股票返回注册全称，用腾讯简称替换
+	fix_short_names_byTX(new_st_list)
 	return
 
 if __name__=="__main__":

@@ -208,6 +208,62 @@ mktcap			总市值
 nmc				流通市值
 turnoverratio	换手率（%）
 '''
+#腾讯行情接口简称修正：新浪(列表及hq接口)对部分股票返回注册全称而非交易简称，
+#例如 688292 返回"浩瀚深度信息技术"、688175 返回"珠海高凌信息"，
+#腾讯接口返回标准交易简称, 如 688292 -> "浩瀚深度"、688175 -> "高凌信息"
+def fix_short_names_byTX(st_list):
+	code_dict = {}
+	for props in st_list:
+		code = props[1]
+		if code not in code_dict:
+			code_dict[code] = props
+	if len(code_dict)==0:
+		return
+	code_list = []
+	for code in code_dict:
+		if code[0]=='6':
+			code_list.append('sh'+code)
+		else:
+			code_list.append('sz'+code)
+	url_req = "http://qt.gtimg.cn/q="
+	batch_num = 600
+	for bgn in range(0, len(code_list), batch_num):
+		batch = code_list[bgn:bgn+batch_num]
+		url = url_req + ','.join(batch)
+		req = urllib2.Request(url)
+		req.add_header('User-Agent', common_sn_fetch['User-Agent'])
+		raw = None
+		LOOP_COUNT = 0
+		while LOOP_COUNT<3:
+			try:
+				raw = urllib2.urlopen(req, timeout=15).read()
+			except Exception as e:
+				if LOOP_COUNT==2:
+					print("Error:fix_short_names_byTX:", e)
+				LOOP_COUNT += 1
+				time.sleep(2)
+				continue
+			else:
+				break
+		if raw is None:
+			continue
+		try:
+			content = raw.decode('gbk', 'ignore')
+			for line in content.split(';'):
+				if '=' not in line or 'none_match' in line:
+					continue
+				fields = line.split('~')
+				if len(fields)<3:
+					continue
+				#v_shXXXXXX="1~简称~code~...
+				props = code_dict.get(fields[2])
+				if props is not None and len(fields[1])>0:
+					props[2] = fields[1]
+		except Exception as e:
+			print("Parse TX name fail:", e)
+		time.sleep(0.3)
+	return
+
 def handle_fetched_stk_data_bySina(new_st_list, dicJson):
 	#diffObj = dicJson['data']['diff']
 	for item in dicJson:
