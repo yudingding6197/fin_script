@@ -1,10 +1,39 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import os
 import re
 import datetime
-import urllib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 import json
 import zlib
 
@@ -32,7 +61,7 @@ def query_gainianbankuai(listobj, bkInfo):
 		req = urllib2.Request(urlall,headers=send_headers)
 		res_data = urllib2.urlopen(req)
 	except:
-		print "Error",sys._getframe().f_code.co_name
+		print("Error",sys._getframe().f_code.co_name)
 		#LOOP_COUNT = LOOP_COUNT+1
 
 	if res_data is None:
@@ -43,34 +72,34 @@ def query_gainianbankuai(listobj, bkInfo):
 	line = content.decode('utf8')
 	obj = re.match('.*\(\[(.*)\]\)',line)
 	line = obj.group(1)
-	#Õâ¸öif¿ÉÄÜÅĞ¶Ï¶àÓà£¬Ç¿ĞĞ×óÓÒÆ¥ÅäÒıºÅÀïµÄÄÚÈİ""
+	#è¿™ä¸ªifå¯èƒ½åˆ¤æ–­å¤šä½™ï¼Œå¼ºè¡Œå·¦å³åŒ¹é…å¼•å·é‡Œçš„å†…å®¹""
 	if line is None:
 		pos = line.find('"')
 		if pos == -1:
-			print "NOT Find Left"
+			print("NOT Find Left")
 			return
 		rpos = line.rfind('"')
 		if rpos==-1:
-			print "NOT Find Right"
+			print("NOT Find Right")
 			return
 		if rpos<=pos:
-			print "Invalid result"
+			print("Invalid result")
 			return
 		line = line[pos:rpos+1]
-	#ÅÅÃû	°å¿éÃû³Æ	Ïà¹Ø×ÊÑ¶	×îĞÂ¼Û	ÕÇµø¶î	ÕÇµø·ù	×ÜÊĞÖµ(ÒÚ)	»»ÊÖÂÊ	ÉÏÕÇ¼ÒÊı	ÏÂµø¼ÒÊı	ÁìÕÇ¹ÉÆ±	ÕÇµø·ù
-	#1	×òÈÕÕÇÍ£	ĞĞÇé¹É°É ×Ê½ğÁ÷	9541.65	379.05	4.14%	304	9.66%	9	0	°¢Ê¯´´	10.00%
-	#2	¹ú²úĞ¾Æ¬	ĞĞÇé¹É°É ×Ê½ğÁ÷	1240.10	30.68	2.54%	4929	2.14%	34	5	¾Û²Ó¹âµç	10.03%
+	#æ’å	æ¿å—åç§°	ç›¸å…³èµ„è®¯	æœ€æ–°ä»·	æ¶¨è·Œé¢	æ¶¨è·Œå¹…	æ€»å¸‚å€¼(äº¿)	æ¢æ‰‹ç‡	ä¸Šæ¶¨å®¶æ•°	ä¸‹è·Œå®¶æ•°	é¢†æ¶¨è‚¡ç¥¨	æ¶¨è·Œå¹…
+	#1	æ˜¨æ—¥æ¶¨åœ	è¡Œæƒ…è‚¡å§ èµ„é‡‘æµ	9541.65	379.05	4.14%	304	9.66%	9	0	é˜¿çŸ³åˆ›	10.00%
+	#2	å›½äº§èŠ¯ç‰‡	è¡Œæƒ…è‚¡å§ èµ„é‡‘æµ	1240.10	30.68	2.54%	4929	2.14%	34	5	èšç¿å…‰ç”µ	10.03%
 
-	#Flag(0)°å¿éºÅ °å¿éÃû³Æ(2)ÕÇ·ù ×ÜÊĞÖµ »»ÊÖÂÊ ÉÏÕÇ¼ÒÊı|Æ½ÅÌ¼ÒÊı|ÏÂµø¼ÒÊı|Í£ÅÆ¼ÒÊı(6),¸ö¹É´úÂë(7)Flag ¸ö¹ÉÃû³Æ(9)¼Û¸ñ ÕÇ·ù(11),¸ö¹É´úÂë(12)Flag ¸ö¹ÉÃû³Æ(14)¼Û¸ñ µø·ù(16),Flag ×îĞÂÖµ(18)ÕÇµø¶î(19) 
-	#1,BK0891,¹ú²úĞ¾Æ¬,2.53,493268904578,2.28,35|1|4|1,300708,2,¾Û²Ó¹âµç,17.01,10.03,300613,2,¸»å«Î¢,206.99,-2.31,3,1239.97,30.55
-	#1,BK0706,ÈËÄÔ¹¤³Ì,-0.15,70185675359,0.28,4|1|3|0,300238,2,¹Úê»ÉúÎï,24.18,1.00,300244,2,µÏ°²Õï¶Ï,27.20,-2.30,3,1667.64,-2.57
+	#Flag(0)æ¿å—å· æ¿å—åç§°(2)æ¶¨å¹… æ€»å¸‚å€¼ æ¢æ‰‹ç‡ ä¸Šæ¶¨å®¶æ•°|å¹³ç›˜å®¶æ•°|ä¸‹è·Œå®¶æ•°|åœç‰Œå®¶æ•°(6),ä¸ªè‚¡ä»£ç (7)Flag ä¸ªè‚¡åç§°(9)ä»·æ ¼ æ¶¨å¹…(11),ä¸ªè‚¡ä»£ç (12)Flag ä¸ªè‚¡åç§°(14)ä»·æ ¼ è·Œå¹…(16),Flag æœ€æ–°å€¼(18)æ¶¨è·Œé¢(19) 
+	#1,BK0891,å›½äº§èŠ¯ç‰‡,2.53,493268904578,2.28,35|1|4|1,300708,2,èšç¿å…‰ç”µ,17.01,10.03,300613,2,å¯Œç€šå¾®,206.99,-2.31,3,1239.97,30.55
+	#1,BK0706,äººè„‘å·¥ç¨‹,-0.15,70185675359,0.28,4|1|3|0,300238,2,å† æ˜Šç”Ÿç‰©,24.18,1.00,300244,2,è¿ªå®‰è¯Šæ–­,27.20,-2.30,3,1667.64,-2.57
 
-	#bk °å¿é
-	#lz ÁìÕÇ
+	#bk æ¿å—
+	#lz é¢†æ¶¨
 	rank = 0
-	strline = u'ÅÅÃû,°å¿éÃû³Æ,°å¿éÕÇ·ù,¼ÒÊı,ÁìÕÇ¸ö¹É,ÕÇ·ù,Áìµø¸ö¹É,µø·ù'
+	strline = u'æ’å,æ¿å—åç§°,æ¿å—æ¶¨å¹…,å®¶æ•°,é¢†æ¶¨ä¸ªè‚¡,æ¶¨å¹…,é¢†è·Œä¸ªè‚¡,è·Œå¹…'
 	while 1:
-		#Í¨¹ı·ÇÌ°À·Ä£Ê½½øĞĞÆ¥Åä£¬¹Ø¼ü×Ö'?'
+		#é€šè¿‡éè´ªå©ªæ¨¡å¼è¿›è¡ŒåŒ¹é…ï¼Œå…³é”®å­—'?'
 		obj = re.match(r'"(.*?)",?(.*)', line)
 		if obj is None:
 			break
@@ -95,7 +124,7 @@ def query_gainianbankuai(listobj, bkInfo):
 			lz_name += ' '
 		lz_change = str_arr[11]
 		if lz_change=='-':
-			print "lz_change", lz_change
+			print("lz_change", lz_change)
 			lz_change_f = 0
 		else:
 			lz_change_f = float(lz_change)
@@ -135,7 +164,7 @@ def query_gainianbankuai(listobj, bkInfo):
 			bkInfo.fall += 1
 	return
 
-#¼ì²éÊÇ·ñÕıÔÚ½»Ò×£¬¹ıÂËÃ»ÓĞ½»Ò×µÄ
+#æ£€æŸ¥æ˜¯å¦æ­£åœ¨äº¤æ˜“ï¼Œè¿‡æ»¤æ²¡æœ‰äº¤æ˜“çš„
 def checkTradeZhai(kzzdt, filter_tp):
 	if kzzdt['ZGJ']=='-':
 		return 0
@@ -155,9 +184,9 @@ def checkTradeZhai(kzzdt, filter_tp):
 	return 1
 
 #filter_tp:
-# 0: ²»¹ıÂË£¬µÃµ½ËùÓĞµÄ
-# 1: Ö»±£ÁôÕıÔÚ½»Ò×µÄ
-# 2: ÕıÔÚ½»Ò×µÄºÍ½«ÒªÉÏÊĞ»¹Î´½»Ò×µÄ
+# 0: ä¸è¿‡æ»¤ï¼Œå¾—åˆ°æ‰€æœ‰çš„
+# 1: åªä¿ç•™æ­£åœ¨äº¤æ˜“çš„
+# 2: æ­£åœ¨äº¤æ˜“çš„å’Œå°†è¦ä¸Šå¸‚è¿˜æœªäº¤æ˜“çš„
 def getFilterZhai(content, filter_tp, kzzlist):
 	if content=='':
 		return
@@ -197,19 +226,20 @@ def getKZZConnect(urlfmt, send_headers, page):
 			req = urllib2.Request(urllink,headers=send_headers)
 			res_data = urllib2.urlopen(req)
 		except:
-			print "Exception kzz urlopen"
+			print("Exception kzz urlopen")
 			LOOP_COUNT += 1
 		else:
 			break
 	if res_data is None:
-		print "Error: Fail to get request"
+		print("Error: Fail to get request")
 		return ''
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	#else:
 	#	print "Content not zip"
 
@@ -248,14 +278,14 @@ def get_each_page_data(new_st_list, curpage, st='A', sr=-1, ps=80):
 		else:
 			break
 	if response is None:
-		print "Please check data from DongCai at", curpage
+		print("Please check data from DongCai at", curpage)
 		return -1
 
 	line = response.decode('utf8')
 	#print line
 	obj = re.match(r'{rank:\["(.*)"\],pages:(\d+)', line)
 	if obj is None:
-		print "Not find matched content at", curpage
+		print("Not find matched content at", curpage)
 		return -1
 	totalpage = int(obj.group(2))
 	
@@ -268,9 +298,9 @@ def get_each_page_data(new_st_list, curpage, st='A', sr=-1, ps=80):
 		if pre_close!='0.00':
 			line = array[i][2:]
 			#print(line)
-			new_st_list.append(line.encode('gbk'))
+			new_st_list.append(line)
 		#file.write(line.encode('gbk')+'\n')
-	#µ½´ï×î´óÒ³Ãæ£¬·µ»Ø0
+	#åˆ°è¾¾æœ€å¤§é¡µé¢ï¼Œè¿”å›0
 	if totalpage==curpage:
 		return 0
 	return 1
@@ -313,7 +343,7 @@ def get_stk_code_by_cond(new_st_list, st='C', sr=-1, ps=80):
 
 def getSelfDefStock(stk_arr):
 	'''
-	#Î´À´cookieĞèÒª¸ù¾İ¶«²ÆµÄµÇÂ¼½øĞĞÌæ»»
+	#æœªæ¥cookieéœ€è¦æ ¹æ®ä¸œè´¢çš„ç™»å½•è¿›è¡Œæ›¿æ¢
 	h_cook=\
 'ct=0MQGTduqB7_LXzJefU6a84F3axofQVJHEBs6uOpXoMyFssYG4WXsYR9VRS2qe7xEjRbpI0x9NeBLzBXO2pSeXs-EUqnRH6u8\
 G0iKbyXg5WgHZa2DAPg8m5awyb1kz2T5cIf2Ai7eI9dxL2R5_xsHifIJ2Pq0zcUAR9LVVSlR7-I; ut=FobyicMgeV4UJna6Au6ASu7wtul_n26_zn\
@@ -337,33 +367,34 @@ pxDm-U8wjNX4i6gUh6HGld3r1jNmdez; uidal=6100112247957528goutou; sid=4725419;'
 	#print(urlall)
 	res_data = None
 	try:
-		#·½·¨1
+		#æ–¹æ³•1
 		#res_data = urllib2.urlopen(urlall)
 
-		#·½·¨2
+		#æ–¹æ³•2
 		req = urllib2.Request(urlall,headers=send_headers)
 		res_data = urllib2.urlopen(req)
 	except:
-		print "Error",sys._getframe().f_code.co_name
+		print("Error",sys._getframe().f_code.co_name)
 		#LOOP_COUNT = LOOP_COUNT+1
 
 	if res_data is None:
 		print ("Open URL fail",sys._getframe().f_code.co_name)
 		return
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	else:
 		#print "Content not zip"
 		pass
-	#ÏÈÆ¥Åä×óÓÒ(),È¥µôÀ¨ºÅ,ÔÙÆ¥ÅäÀ¨ºÅÄÚÄÚÈİ
+	#å…ˆåŒ¹é…å·¦å³(),å»æ‰æ‹¬å·,å†åŒ¹é…æ‹¬å·å†…å†…å®¹
 	obj = re.match(r'^'+ prestr +'\((.*)\)', content)
 	stkobj = json.loads(obj.group(1))
 	if stkobj['result']=='-1':
-		print stkobj['data']['msg']
+		print(stkobj['data']['msg'])
 		return ''
 
 	strstr = stkobj['data']['order']
@@ -383,11 +414,12 @@ def getHSIndexStat():
 		print ("Open URL fail",sys._getframe().f_code.co_name)
 		return None
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	return (content)
 
 def get4IndexRaw():
@@ -397,18 +429,19 @@ def get4IndexRaw():
 		req = urllib2.Request(urlall,headers=send_headers)
 		res_data = urllib2.urlopen(req)
 	except:
-		print "Error: open url"
+		print("Error: open url")
 		return None
 
 	if res_data is None:
 		print ("Open URL fail", sys._getframe().f_code.co_name,urlall)
 		return None
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	return (content)
 
 # ["791|63|657|12,1092|78|1028|29,366|23|362|9","791|63|657|12,1092|78|1028|29,468|38|429|14"]

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import os
 import re
@@ -7,7 +8,7 @@ import pandas as pd
 from openpyxl import Workbook
 from openpyxl.reader.excel  import  load_workbook
 
-# Main cc:³Ö²Ö£¬ last_cc:Ã¿Ìì×îºóÒ»±ÊµÄ³É½»×Ü¼Æ
+# Main cc:ï¿½Ö²Ö£ï¿½ last_cc:Ã¿ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ÊµÄ³É½ï¿½ï¿½Ü¼ï¿½
 path = "../buy_sell/"
 file_list = []
 filter_item = "A1:K1"
@@ -18,7 +19,7 @@ for f in os.listdir(path):
 		continue
 	obj = re.match(r'table_(\d+).xlsx', f)
 	if obj is None:
-		print "Not matched file:",f
+		print("Not matched file:",f)
 		continue
 	file_list.append(f)
 
@@ -30,7 +31,7 @@ ed_date = file_list[-1][6:12]
 for file in file_list:
 	dt_str = file[6:12]
 	if dt_str.isdigit() is False:
-		print "Invalid file(%s) or date(%s)" % (file, dt_str)
+		print("Invalid file(%s) or date(%s)" % (file, dt_str))
 		continue
 
 	sheet_st = 'table'
@@ -52,15 +53,15 @@ for file in file_list:
 		w7 = ws.cell(row = rx, column = 7).value
 
 		vol = 0
-		if w4==u'Âò':
+		if w4==u'ï¿½ï¿½':
 			vol = w5
-		elif w4==u'Âô':
+		elif w4==u'ï¿½ï¿½':
 			vol = 0-w5
 		else:
-			print "????"
+			print("????")
 			continue
 		last_vol = None
-		#ÔÚlast_ccÁÐ
+		#ï¿½ï¿½last_ccï¿½ï¿½
 		if w2 in dict.iterkeys():
 			dict[w2] = dict[w2] + vol
 			day_list[dict_row[w2]][cc_idx] = None

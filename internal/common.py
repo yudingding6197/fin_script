@@ -1,22 +1,39 @@
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
 import string
 import datetime
-import urllib
-import urllib2
+try:
+    import urllib
+    if not hasattr(urllib, 'urlencode'):
+        import urllib.parse as _up
+        import urllib.error as _ue
+        urllib.urlencode = _up.urlencode
+        urllib.quote = _up.quote
+        urllib.unquote = _up.unquote
+        urllib.HTTPError = _ue.HTTPError
+except ImportError:
+    import urllib.parse as _up
+    import urllib.error as _ue
+    class _urllib_shim:
+        urlencode = staticmethod(_up.urlencode)
+        quote = staticmethod(_up.quote)
+        unquote = staticmethod(_up.unquote)
+        HTTPError = _ue.HTTPError
+    urllib = _urllib_shim()
 from openpyxl import Workbook
 from openpyxl.reader.excel  import  load_workbook
 import ctypes
-from global_var import g_shcd
-from global_var import g_szcd
+from internal.global_var import g_shcd
+from internal.global_var import g_szcd
 
 #url = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradedetail.php?symbol=sz300001&date=2015-09-10&page=48"
-#³É½»Ê±¼ä	³É½»¼Û	ÕÇµø·ù	¼Û¸ñ±ä¶¯	³É½»Á¿(ÊÖ)		³É½»¶î(Ôª)	ĞÔÖÊ
-#	<tr ><th>11:29:48</th><td>14.57</td><td>-3.06%</td><td>+0.01</td><td>16</td><td>23,312</td><th><h1>ÖĞĞÔÅÌ</h1></th></tr>
-#<tr ><th>11:29:36</th><td>14.56</td><td>-3.13%</td><td>--</td><td>9</td><td>13,104</td><th><h6>ÂôÅÌ</h6></th></tr>
-#<tr ><th>11:29:21</th><td>14.56</td><td>-3.13%</td><td>-0.02</td><td>10</td><td>14,560</td><th><h6>ÂôÅÌ</h6></th></tr>
+#æˆäº¤æ—¶é—´	æˆäº¤ä»·	æ¶¨è·Œå¹…	ä»·æ ¼å˜åŠ¨	æˆäº¤é‡(æ‰‹)		æˆäº¤é¢(å…ƒ)	æ€§è´¨
+#	<tr ><th>11:29:48</th><td>14.57</td><td>-3.06%</td><td>+0.01</td><td>16</td><td>23,312</td><th><h1>ä¸­æ€§ç›˜</h1></th></tr>
+#<tr ><th>11:29:36</th><td>14.56</td><td>-3.13%</td><td>--</td><td>9</td><td>13,104</td><th><h6>å–ç›˜</h6></th></tr>
+#<tr ><th>11:29:21</th><td>14.56</td><td>-3.13%</td><td>-0.02</td><td>10</td><td>14,560</td><th><h6>å–ç›˜</h6></th></tr>
 
 class fitItem:
 	volumn = 0
@@ -49,9 +66,9 @@ def loginfo(flag=0):
 			raise  ZeroDivisionError
 		except  ZeroDivisionError:
 			frame = sys.exc_info()[2].tb_frame.f_back
-		print "%s in line %d" %(str(datetime.datetime.now()), frame.f_lineno)
+		print("%s in line %d" %(str(datetime.datetime.now()), frame.f_lineno))
 
-#Î´À´¶Ô²¿·ÖÈ«¾Ö²ÎÊı½øĞĞÉèÖÃ
+#æœªæ¥å¯¹éƒ¨åˆ†å…¨å±€å‚æ•°è¿›è¡Œè®¾ç½®
 def initParam():
 	pass
 
@@ -68,7 +85,7 @@ def parseCode(code, mode='sn'):
 			if head3 in g_shcd:
 				ncode = code + '1'
 			else:
-				print "·Ç·¨´úÂë:" +code+ "\n"
+				print("éæ³•ä»£ç :" +code+ "\n")
 				return (-1, '')
 		return (0, ncode)
 	elif mode=='sn':
@@ -78,7 +95,7 @@ def parseCode(code, mode='sn'):
 			if head3 in g_shcd:
 				ncode = "sh" + code
 			else:
-				print "·Ç·¨´úÂë:" +code+ "\n"
+				print("éæ³•ä»£ç :" +code+ "\n")
 				return (-1, '')
 	elif mode=='wy':
 		if head3 in g_szcd:
@@ -87,7 +104,7 @@ def parseCode(code, mode='sn'):
 			if head3 in g_shcd:
 				ncode = code + '0'
 			else:
-				print "·Ç·¨´úÂë:" +code+ "\n"
+				print("éæ³•ä»£ç :" +code+ "\n")
 				return (-1, '')
 	else:
 		print("WIP parse code com", mode)
@@ -99,11 +116,11 @@ def parseDate(qdate, today, ai=0):
 	if (dateObj is None):
 		dateObj = re.match(r'^(\d{2})(\d{2})', qdate)
 		if (dateObj is None):
-			print "·Ç·¨ÈÕÆÚ¸ñÊ½£º" +qdate+ ",ÆÚÍû¸ñÊ½:YYYYMMDD or MMDD"
+			print("éæ³•æ—¥æœŸæ ¼å¼ï¼š" +qdate+ ",æœŸæœ›æ ¼å¼:YYYYMMDD or MMDD")
 			return (-1, '')
 		else:
 			if len(qdate)>4:
-				print "·Ç·¨ÈÕÆÚ¸ñÊ½£º" +qdate+ ",ÆÚÍû¸ñÊ½:YYYYMMDD or MMDD"
+				print("éæ³•æ—¥æœŸæ ¼å¼ï¼š" +qdate+ ",æœŸæœ›æ ¼å¼:YYYYMMDD or MMDD")
 				return (-1, '')
 			year = today.year
 			month = int(dateObj.group(1))
@@ -117,7 +134,7 @@ def parseDate(qdate, today, ai=0):
 	try:
 		newdate = datetime.date(year,month,day)
 	except:
-		print strdate, "is invalid date"
+		print(strdate, "is invalid date")
 		return (-1, '')
 	if ai==1:
 		delta = newdate-today
@@ -131,7 +148,7 @@ def parseSeparateDate(qdate, today):
 	if (dateObj is None):
 		dateObj = re.match(r'^(\d{2})(\d{2})', qdate)
 		if (dateObj is None):
-			print "·Ç·¨ÈÕÆÚ¸ñÊ½£º" +qdate+ ",ÆÚÍû¸ñÊ½:YYYYMMDD or MMDD"
+			print("éæ³•æ—¥æœŸæ ¼å¼ï¼š" +qdate+ ",æœŸæœ›æ ¼å¼:YYYYMMDD or MMDD")
 			return (-1, '')
 		else:
 			year = today.year
@@ -142,18 +159,18 @@ def parseSeparateDate(qdate, today):
 		month = int(dateObj.group(2))
 		day = int(dateObj.group(3))
 
-	#ÑéÖ¤ÈÕÆÚµÄºÏ·¨ĞÔ
+	#éªŒè¯æ—¥æœŸçš„åˆæ³•æ€§
 	try:
 		datetime.date(year,month,day)
 	except:
-		print year, month, day, "is invalid date"
+		print(year, month, day, "is invalid date")
 		return (-1, -1,-1,-1)
 	return (0, year,month,day)
 
 def parseTime(qtime):
 	timeObj = re.match(r'^(\d{2}):(\d{2}):(\d{2})', qtime)
 	if (timeObj is None):
-		print "·Ç·¨Ê±¼ä¸ñÊ½£º" +qtime+ ",ÆÚÍû¸ñÊ½:HH:MM:SS"
+		print("éæ³•æ—¶é—´æ ¼å¼ï¼š" +qtime+ ",æœŸæœ›æ ¼å¼:HH:MM:SS")
 		return (-1, -1, -1, -1)
 
 	hour = int(timeObj.group(1))
@@ -175,8 +192,8 @@ def time_range(firstHour, firstMinute, hour, minute, interval):
 
 #type:
 #	1:Buy,	2:Sell
-#µ±µÚ4¸ö²ÎÊıÉèÖÃÎª1£¬½øĞĞÕÛ°ë´¦Àí
-#Ä³¸öÊ±¿ÌµÄ³É½»Á¿£¬Âú×ãÌõ¼şÊ±£¬ÇóºÍ¼ÆËã×Ü³É½»Á¿
+#å½“ç¬¬4ä¸ªå‚æ•°è®¾ç½®ä¸º1ï¼Œè¿›è¡ŒæŠ˜åŠå¤„ç†
+#æŸä¸ªæ—¶åˆ»çš„æˆäº¤é‡ï¼Œæ»¡è¶³æ¡ä»¶æ—¶ï¼Œæ±‚å’Œè®¡ç®—æ€»æˆäº¤é‡
 def handle_volumn(exVolumn, dataObj, type, flag=0):
 	dataObjLen = len(dataObj)
 	chgVolumn = exVolumn
@@ -203,17 +220,17 @@ def handle_middle_volumn(exVolumn, dataObj, exTime, fluctuate, increaseRange):
 	ret = 0
 	dataObjLen = len(dataObj)
 
-	#ÌØÊâ´¦ÀíµÚÒ»±Ê (9:25) µÄ³É½»
+	#ç‰¹æ®Šå¤„ç†ç¬¬ä¸€ç¬” (9:25) çš„æˆäº¤
 	timeobj = exTime.split(':')
 	hour = int(timeobj[0])
 	minute = int(timeobj[1])
 	if (hour==9 and (minute>24 and minute<30)):
 		if increaseRange is None:
-			print "______ It is NONE"
+			print("______ It is NONE")
 			return 0
 		rangeobj = re.match(r'(.*)\%', increaseRange)
 		if rangeobj is None:
-			print "Not match string:", increaseRange
+			print("Not match string:", increaseRange)
 			return 0
 
 		fltval = float(rangeobj.group(1))
@@ -236,7 +253,7 @@ def handle_middle_volumn(exVolumn, dataObj, exTime, fluctuate, increaseRange):
 		handle_volumn(exVolumn, dataObj, 1, 1)
 		handle_volumn(exVolumn, dataObj, 2, 1)
 	elif (ftfluct>1.0 or ftfluct<-1.0):
-		print "??? Flucture is too big:", fluctuate
+		print("??? Flucture is too big:", fluctuate)
 	elif (ftfluct>0.02):
 		handle_volumn(exVolumn, dataObj, 1)
 		ret = 1
@@ -327,7 +344,7 @@ def write_statics(ws, fctime, dataObj, qdate, savedTrasData, largeTrasData):
 			cell = chr(ascid+i) + str(row)
 			ws[cell] = list[i]
 
-	#ÔÙÌí¼Ó½»Ò×Êı¾İ
+	#å†æ·»åŠ äº¤æ˜“æ•°æ®
 	row = row+1
 	dataObjLen = len(savedTrasData)
 	for j in range(0, dataObjLen):
@@ -338,12 +355,12 @@ def write_statics(ws, fctime, dataObj, qdate, savedTrasData, largeTrasData):
 			cell = chr(ascid+i) + str(row)
 			ws[cell] = list[i]
 
-	#ÔÙÌí¼Ó´óµ¥Êı¾İ
+	#å†æ·»åŠ å¤§å•æ•°æ®
 	dataObjLen = len(largeTrasData)
 	if dataObjLen>0:
 		row = row+2
 		cell = chr(ascid) + str(row)
-		ws[cell] = u'´óµ¥¼ÇÂ¼'
+		ws[cell] = u'å¤§å•è®°å½•'
 		for j in range(0, dataObjLen):
 			row = row+1
 			list = largeTrasData[j]
@@ -357,18 +374,18 @@ def	handle_last_price(tmpContPrice, contPrice):
 	tmpPriceLen = len(tmpContPrice)
 	contPriceLen = len(contPrice)
 	bChange = 0
-	#Âß¼­´¦Àí£¬Á½¸öÊı×é£¬ĞÂµÄÊı×éÃ»ÓĞÊı¾İ¾ÍºöÂÔ
-	#tmpContPrice=['ÂòÅÌ', 1, 23, 789, ...]
-	#ÁÙÊ±Êı×éÇ°Á½¸öÖµº¬Òå: tmpContPrice[0] = 'ÂòÅÌ/ÂôÅÌ', tmpContPrice[1] = '0/1'  ÔÊĞíÌí¼Ó£¬»¹ÊÇ²»ÄÜÔÙÌí¼ÓÁË
-	#´óµ¥Ë³Ğò 'Âò','Âò','Âò','Âô','Âô','Âò','Âò'
-	#'Âô'ºóÃæµÄ'Âòµ¥'²»ÄÜÔÙÌí¼Óµ½Êı×é£¬Ò»¹²3±ÊÁ¬Ğø´óÂòµ¥
+	#é€»è¾‘å¤„ç†ï¼Œä¸¤ä¸ªæ•°ç»„ï¼Œæ–°çš„æ•°ç»„æ²¡æœ‰æ•°æ®å°±å¿½ç•¥
+	#tmpContPrice=['ä¹°ç›˜', 1, 23, 789, ...]
+	#ä¸´æ—¶æ•°ç»„å‰ä¸¤ä¸ªå€¼å«ä¹‰: tmpContPrice[0] = 'ä¹°ç›˜/å–ç›˜', tmpContPrice[1] = '0/1'  å…è®¸æ·»åŠ ï¼Œè¿˜æ˜¯ä¸èƒ½å†æ·»åŠ äº†
+	#å¤§å•é¡ºåº 'ä¹°','ä¹°','ä¹°','å–','å–','ä¹°','ä¹°'
+	#'å–'åé¢çš„'ä¹°å•'ä¸èƒ½å†æ·»åŠ åˆ°æ•°ç»„ï¼Œä¸€å…±3ç¬”è¿ç»­å¤§ä¹°å•
 	if tmpPriceLen>2:
-		#Ô­À´Êı×éÃ»ÓĞÊı¾İ£¬Ö±½ÓÌæ»»
+		#åŸæ¥æ•°ç»„æ²¡æœ‰æ•°æ®ï¼Œç›´æ¥æ›¿æ¢
 		if contPriceLen==0:
 			for k in range(2,tmpPriceLen):
 				contPrice.append(tmpContPrice[k])
 		else:
-			#¶Ô±ÈÔ­À´Êı×éºÍÁÙÊ±Êı×é£¬ÁÙÊ±Êı×é±äĞ¡£¬ÔòÒâÎ¶Êı¾İÒ»¶¨¸Ä±äÁË
+			#å¯¹æ¯”åŸæ¥æ•°ç»„å’Œä¸´æ—¶æ•°ç»„ï¼Œä¸´æ—¶æ•°ç»„å˜å°ï¼Œåˆ™æ„å‘³æ•°æ®ä¸€å®šæ”¹å˜äº†
 			if (tmpPriceLen-2)<contPriceLen:
 				#tmpLst=['B', 1, 23, 789]
 				#conLst=[12, 122, 32]
@@ -383,13 +400,13 @@ def	handle_last_price(tmpContPrice, contPrice):
 						contPrice.append(tmpContPrice[k])
 					bChange = 1
 			else:
-				#Ô­À´Êı×éĞ¡ÓÚ»òÕßµÈÓÚÁÙÊ±Êı×é£¬¶Ô±ÈÃ¿Ò»¸öÊı¾İ
+				#åŸæ¥æ•°ç»„å°äºæˆ–è€…ç­‰äºä¸´æ—¶æ•°ç»„ï¼Œå¯¹æ¯”æ¯ä¸€ä¸ªæ•°æ®
 				bAllMatch = 1
 				for k in range(0, contPriceLen):
 					if (tmpContPrice[k+2]!=contPrice[k]):
 						bAllMatch = 0
 				if bAllMatch==0:
-					#Èç¹ûÊı¾İ²»ÍêÈ«Ò»ÖÂ£¬ÖØĞÂÌæ»»
+					#å¦‚æœæ•°æ®ä¸å®Œå…¨ä¸€è‡´ï¼Œé‡æ–°æ›¿æ¢
 					#tmpLst=['B', 1, 12, 111, 55, 343, 455]
 					#conLst=[12, 122, 32]
 					del contPrice[:]
@@ -397,14 +414,14 @@ def	handle_last_price(tmpContPrice, contPrice):
 						contPrice.append(tmpContPrice[k])
 					bChange = 1
 				else:
-					#Êı¾İÍêÈ«Ò»ÖÂ£¬ÒâÎ¶×ÅÔÚÔ­À´Êı×é»ù´¡ÉÏÔö¼ÓĞÂÖµ
+					#æ•°æ®å®Œå…¨ä¸€è‡´ï¼Œæ„å‘³ç€åœ¨åŸæ¥æ•°ç»„åŸºç¡€ä¸Šå¢åŠ æ–°å€¼
 					#tmpLst=['B', 1, 12, 122, 32, 343, 455]
 					#conLst=[12, 122, 32]
 					if (tmpPriceLen-2)>contPriceLen:
 						for k in range(contPriceLen+2,tmpPriceLen):
 							contPrice.append(tmpContPrice[k])
 						bChange = 1
-		#Èç¹ûÊı¾İ·¢ÉúÁË¸Ä±ä£¬Ôö¼Ó»òÕßÖØĞÂÌæ»»£¬µ«ÊÇ¶Ô³¤¶ÈÓĞÒªÇó£º³¬¹ı5
+		#å¦‚æœæ•°æ®å‘ç”Ÿäº†æ”¹å˜ï¼Œå¢åŠ æˆ–è€…é‡æ–°æ›¿æ¢ï¼Œä½†æ˜¯å¯¹é•¿åº¦æœ‰è¦æ±‚ï¼šè¶…è¿‡5
 		contPriceLen = len(contPrice)
 		if (contPriceLen>=6 and bChange==1):
 			#print "Price:::",contPrice
@@ -419,14 +436,14 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 		url = url +"?symbol="+ code
 	elif bhist==1:
 		url = url +"?date="+ qdate +"&symbol="+ code
-	#µ±ÌìÈÕÆÚ°´ÕÕÀúÊ·¼ÇÂ¼´¦Àí
+	#å½“å¤©æ—¥æœŸæŒ‰ç…§å†å²è®°å½•å¤„ç†
 	elif bhist==2:
 		url = url +"?symbol="+ code
 	else:
-		print "Unknown flag:", bhist
+		print("Unknown flag:", bhist)
 		return -1
 	#if Handle_Mid==0:
-	#	print "Message: Ignore ÖĞĞÔÅÌ"
+	#	print "Message: Ignore ä¸­æ€§ç›˜"
 
 	if not os.path.isdir(prepath):
 		os.makedirs(prepath)
@@ -449,8 +466,8 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 	ws = wb.active
 
 	totalline = 0
-	#¿ÉÄÜÊı¾İÔÚ²»Í¬µÄÒ³Ãæ£¬Í¬Ê±´æÔÚ£¬ÕâÊÇÖØ¸´Êı¾İĞèÒª¹ıÂËÖØ¸´½á¹û
-	#»¹¿ÉÄÜÏàÍ¬Ê±¼ä£¬²úÉú¶à¸ö³É½»Á¿£¬ĞèÒª¶¼±£Áô
+	#å¯èƒ½æ•°æ®åœ¨ä¸åŒçš„é¡µé¢ï¼ŒåŒæ—¶å­˜åœ¨ï¼Œè¿™æ˜¯é‡å¤æ•°æ®éœ€è¦è¿‡æ»¤é‡å¤ç»“æœ
+	#è¿˜å¯èƒ½ç›¸åŒæ—¶é—´ï¼Œäº§ç”Ÿå¤šä¸ªæˆäº¤é‡ï¼Œéœ€è¦éƒ½ä¿ç•™
 	lasttime = ''
 	lastvol = 0
 	pageFtime = ''
@@ -476,11 +493,11 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 			stockData = urllib2.urlopen(req, timeout=5).read()
 		except:
 			loginfo(1)
-			print "URL timeout"
+			print("URL timeout")
 		else:
 			stockObj = stockData.split(',')
 			if len(stockObj)<10:
-				print code, ": No trade data"
+				print(code, ": No trade data")
 				return -1
 
 			closePrice = float(stockObj[3])
@@ -507,27 +524,27 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 	if addcsv==1:
 		filecsv = prepath + filename + '.csv'
 		fcsv = open(filecsv, 'w')
-		strline = '³É½»Ê±¼ä,³É½»¼Û,ÕÇµø·ù,¼Û¸ñ±ä¶¯,³É½»Á¿,³É½»¶î,ĞÔÖÊ'
+		strline = 'æˆäº¤æ—¶é—´,æˆäº¤ä»·,æ¶¨è·Œå¹…,ä»·æ ¼å˜åŠ¨,æˆäº¤é‡,æˆäº¤é¢,æ€§è´¨'
 		fcsv.write(strline)
 		fcsv.write("\n")
 
-	strline = u'³É½»Ê±¼ä,³É½»¼Û,ÕÇµø·ù,¼Û¸ñ±ä¶¯,³É½»Á¿,³É½»¶î,ĞÔÖÊ,ÊÕÅÌ¼Û,ÕÇµø·ù,Ç°ÊÕ¼Û,¿ªÅÌ¼Û,×î¸ß¼Û,×îµÍ¼Û,³É½»Á¿,³É½»¶î'
+	strline = u'æˆäº¤æ—¶é—´,æˆäº¤ä»·,æ¶¨è·Œå¹…,ä»·æ ¼å˜åŠ¨,æˆäº¤é‡,æˆäº¤é¢,æ€§è´¨,æ”¶ç›˜ä»·,æ¶¨è·Œå¹…,å‰æ”¶ä»·,å¼€ç›˜ä»·,æœ€é«˜ä»·,æœ€ä½ä»·,æˆäº¤é‡,æˆäº¤é¢'
 	strObj = strline.split(u',')
 	ws.append(strObj)
-	#dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(ÂôÅÌ|ÂòÅÌ|ÖĞĞÔÅÌ)\D')
+	#dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(å–ç›˜|ä¹°ç›˜|ä¸­æ€§ç›˜)\D')
 	dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+|\+?\d+|\-\d+)\D+(\d+)</td><td>([\d,]+)</td><th>(.*)\D')
 	frameRe = re.compile(r'.*name=\"list_frame\" src=\"(.*)\" frameborder')
-	keyw = 'ÊÕÅÌ¼Û|ÕÇµø·ù|Ç°ÊÕ¼Û|¿ªÅÌ¼Û|×î¸ß¼Û|×îµÍ¼Û|³É½»Á¿|³É½»¶î'
+	keyw = 'æ”¶ç›˜ä»·|æ¶¨è·Œå¹…|å‰æ”¶ä»·|å¼€ç›˜ä»·|æœ€é«˜ä»·|æœ€ä½ä»·|æˆäº¤é‡|æˆäº¤é¢'
 	infoRe = re.compile(r'\D+('+keyw+').*>(\+?-?\d+\.\d+)')
 	excecount = 0
 	stockInfo = []
 	reloadUrl = 0
 	noDataFlag = 0
-	noDataKey = "¸Ã¹ÉÆ±Ã»ÓĞ½»Ò×Êı¾İ"
+	noDataKey = "è¯¥è‚¡ç¥¨æ²¡æœ‰äº¤æ˜“æ•°æ®"
 	notTrasFlag = 0
-	notTrasKey = "ÊäÈëµÄÈÕÆÚÎª·Ç½»Ò×ÈÕÆÚ"
-	#Ã¿Ò»Ò³µÄÊı¾İ£¬Èç¹ûÕÒµ½Æ¥ÅäÊı¾İÔòÉèÖÃÎª1£»½â¾öÓĞÊ±ºòÒ³ÃæÓĞÊı¾İµ«ÊÇÊÕ²»µ½£¬
-	#countÎª0£¬ÖØĞÂ¼ÓÔØ³¢ÊÔÔÙ´Î»ñÈ¡£»Èç¹û½âÎöµ½Êı¾İµÄÒ³Ãæ£¬Èç¹ûcountÎª0¾Í²»ÔÙ¼ÌĞø½âÎöÊı¾İ
+	notTrasKey = "è¾“å…¥çš„æ—¥æœŸä¸ºéäº¤æ˜“æ—¥æœŸ"
+	#æ¯ä¸€é¡µçš„æ•°æ®ï¼Œå¦‚æœæ‰¾åˆ°åŒ¹é…æ•°æ®åˆ™è®¾ç½®ä¸º1ï¼›è§£å†³æœ‰æ—¶å€™é¡µé¢æœ‰æ•°æ®ä½†æ˜¯æ”¶ä¸åˆ°ï¼Œ
+	#countä¸º0ï¼Œé‡æ–°åŠ è½½å°è¯•å†æ¬¡è·å–ï¼›å¦‚æœè§£æåˆ°æ•°æ®çš„é¡µé¢ï¼Œå¦‚æœcountä¸º0å°±ä¸å†ç»§ç»­è§£ææ•°æ®
 	matchDataFlag = 0
 	savedTrasData = []
 	savedTrasData2 = []
@@ -541,16 +558,16 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 		#print "(%d):%s" %(i,urlall)
 
 		if excecount>10:
-			print "Quit with exception i=", i
+			print("Quit with exception i=", i)
 			break
 
-		#´´½¨urlÁ´½Ó£¬»ñÈ¡Ã¿Ò»Ò³µÄÊı¾İ
+		#åˆ›å»ºurlé“¾æ¥ï¼Œè·å–æ¯ä¸€é¡µçš„æ•°æ®
 		try:
 			req = urllib2.Request(urlall)
 			res_data = urllib2.urlopen(req, timeout=5).readlines()
 			lineCount = len(res_data)
 		except:
-			print "URL1 except:",urlall
+			print("URL1 except:",urlall)
 			excecount += 1
 			continue
 		else:
@@ -568,14 +585,14 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 		line = ''
 		firstRec = 0
 		
-		#¿ªÊ¼¶ÁÈ¡Ã¿Ò»Ò³·µ»ØµÄÄÚÈİ£¬Ê×ÏÈ²éÕÒ'³É½»Ê±¼ä'/'ÊÕÅÌ¼Û'£¬¹ıÂË´óÁ¿²»ĞèÒªµÄÄÚÈİ
+		#å¼€å§‹è¯»å–æ¯ä¸€é¡µè¿”å›çš„å†…å®¹ï¼Œé¦–å…ˆæŸ¥æ‰¾'æˆäº¤æ—¶é—´'/'æ”¶ç›˜ä»·'ï¼Œè¿‡æ»¤å¤§é‡ä¸éœ€è¦çš„å†…å®¹
 		if bhist==0 or bhist==2:
-			checkStr = '³É½»Ê±¼ä'
+			checkStr = 'æˆäº¤æ—¶é—´'
 		else:
-			checkStr = 'ÊÕÅÌ¼Û'
+			checkStr = 'æ”¶ç›˜ä»·'
 
-		#²éÕÒµ½'³É½»Ê±¼ä'/'ÊÕÅÌ¼Û'£¬¸üĞÂ²éÕÒÄÚÈİÎª'<script type='
-		#µ«ÊÇÒ»¸öÔÂÇ°µÄÀúÊ·¼ÇÂ¼£¬'<script type='²»ÊÇÕÒµ½£¬ĞèÒªhandle_his_data()´¦Àí
+		#æŸ¥æ‰¾åˆ°'æˆäº¤æ—¶é—´'/'æ”¶ç›˜ä»·'ï¼Œæ›´æ–°æŸ¥æ‰¾å†…å®¹ä¸º'<script type='
+		#ä½†æ˜¯ä¸€ä¸ªæœˆå‰çš„å†å²è®°å½•ï¼Œ'<script type='ä¸æ˜¯æ‰¾åˆ°ï¼Œéœ€è¦handle_his_data()å¤„ç†
 		while True:
 			if idx>=lineCount:
 				break
@@ -589,7 +606,7 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 		if idx>=lineCount:
 			break
 
-		#´ÓµÚÒ»Ò³¶ÁÈ¡£ºÊÕÅÌ¼Û,ÕÇµø·ù,Ç°ÊÕ¼ÛµÈÊı¾İ
+		#ä»ç¬¬ä¸€é¡µè¯»å–ï¼šæ”¶ç›˜ä»·,æ¶¨è·Œå¹…,å‰æ”¶ä»·ç­‰æ•°æ®
 		if bhist==1 and i==1:
 			infoCount = 0
 			while True:
@@ -598,7 +615,7 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 					stockInfo.append(float(infoObj.group(2)))
 				else:
 					if infoCount<8:
-						print "Parse fail", line
+						print("Parse fail", line)
 					break;
 				infoCount += 1
 				line = res_data[idx]
@@ -611,11 +628,11 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 			#print line
 			index = line.find(checkStr)
 			if (index>=0):
-				#ÕÒµ½¹Ø¼ü×Ö'<script type='£¬ÕÒµ½ÔòºóÃæµÄÊı¾İ²»ÓÃ·ÖÎö£¬×¼±¸»ñÈ¡ÏÂÒ»Ò³µÄÄÚÈİÁË
+				#æ‰¾åˆ°å…³é”®å­—'<script type='ï¼Œæ‰¾åˆ°åˆ™åé¢çš„æ•°æ®ä¸ç”¨åˆ†æï¼Œå‡†å¤‡è·å–ä¸‹ä¸€é¡µçš„å†…å®¹äº†
 				#print "%s found, QUIT line='%s' "%(checkStr, line)
 				break;
 
-			#key = re.match(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(ÂôÅÌ|ÂòÅÌ|ÖĞĞÔÅÌ)\D', line)
+			#key = re.match(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(å–ç›˜|ä¹°ç›˜|ä¸­æ€§ç›˜)\D', line)
 			key = dtlRe.match(line)
 			if key:
 				#print key.groups(), sys._getframe().f_lineno 
@@ -628,11 +645,11 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 				if (ret==-1):
 					continue
 
-				#¼Ç×¡µ±Ç°Ò³µÚÒ»¸öµÄÊ±¼ä
+				#è®°ä½å½“å‰é¡µç¬¬ä¸€ä¸ªçš„æ—¶é—´
 				if (bFtime==0):
 					timeobj = re.search(curtime, pageFtime)
 					if timeobj:
-						print "bFtime matched ", curtime
+						print("bFtime matched ", curtime)
 						if (hour==9 and minute<30):
 							firstRec = 1
 						break
@@ -641,7 +658,7 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 
 				matchDataFlag = 1
 				if (key.group(2)=="0.00") or (key.group(3)=="-100.00%"):
-					print "page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3))
+					print("page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3)))
 					continue
 				if (hour==9 and minute<=20) or (hour==15 and minute>1):
 					count += 1
@@ -654,16 +671,16 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 						noDataFlag = 1
 					continue
 
-				#´ËÊ±Õâ¸öifÅĞ¶ÏÃ»ÓĞÒâÒåÁË£¬Ç°Ãæ´úÂë×öÁËÅĞ¶Ï
+				#æ­¤æ—¶è¿™ä¸ªifåˆ¤æ–­æ²¡æœ‰æ„ä¹‰äº†ï¼Œå‰é¢ä»£ç åšäº†åˆ¤æ–­
 				if (key.group(2)=="0.00") or (key.group(3)=="-100.00%"):
-					print "page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3))
+					print("page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3)))
 				else:
 					volume = int(key.group(5))
 					curprice = key.group(2)
 					p_change = key.group(3)
 					obj = re.match (r'([+-]?\d{1,3}.\d{1,3})\%', p_change)
 					if obj is None:
-						print "Warning: Invalid change ", curtime, p_change
+						print("Warning: Invalid change ", curtime, p_change)
 						continue
 					change = float(obj.group(1))
 					fluctuate = key.group(4)
@@ -675,9 +692,9 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 
 					state = key.group(7)
 					if state[0:2]=='--':
-						state = 'ÖĞĞÔÅÌ'
+						state = 'ä¸­æ€§ç›˜'
 					else:
-						bsArray = re.match(r'<h\d+>(ÂôÅÌ|ÂòÅÌ|ÖĞĞÔÅÌ)\D', state)
+						bsArray = re.match(r'<h\d+>(å–ç›˜|ä¹°ç›˜|ä¸­æ€§ç›˜)\D', state)
 						state = bsArray.group(1)
 
 					stateStr = ''
@@ -686,23 +703,23 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 						bAddVolumn = 0
 
 					stateStr = state
-					if cmp(state, 'ÂôÅÌ')==0:
-						stateStr = 'SELLÂôÅÌ'
+					if cmp(state, 'å–ç›˜')==0:
+						stateStr = 'SELLå–ç›˜'
 						if bAddVolumn==1:
 							handle_volumn(volume, dataObj, 2)
-					elif cmp(state, 'ÂòÅÌ')==0:
+					elif cmp(state, 'ä¹°ç›˜')==0:
 						if bAddVolumn==1:
 							handle_volumn(volume, dataObj, 1)
-					#Ä¿Ç°ÖĞĞÔÅÌÃ»ÓĞ´¦Àí
-					elif cmp(state, 'ÖĞĞÔÅÌ')==0:
+					#ç›®å‰ä¸­æ€§ç›˜æ²¡æœ‰å¤„ç†
+					elif cmp(state, 'ä¸­æ€§ç›˜')==0:
 						if bAddVolumn==1:
 							ret = handle_middle_volumn(volume, dataObj, curtime, fluctuate, change)
 						else:
 							ret = 0
 						if ret==1:
-							stateStr = 'ÂòÅÌ'
+							stateStr = 'ä¹°ç›˜'
 						elif ret==2:
-							stateStr = 'SELLÂôÅÌ'
+							stateStr = 'SELLå–ç›˜'
 
 					if addcsv==1:
 						strline = curtime +","+ key.group(2) +","+ key.group(3) +","+ key.group(4) +","+ key.group(5) +","+ amount +","+ stateStr + "\n"
@@ -732,14 +749,14 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 					s1 = stateStr.decode('gbk')
 					ws[cell] = s1
 
-					#½«µ±ÌìµÄÊı¾İÔÚSheetÒ³Ãæ¸üĞÂ
+					#å°†å½“å¤©çš„æ•°æ®åœ¨Sheeté¡µé¢æ›´æ–°
 					if (row==2 and (bhist==0 or (bhist==2 and cur.hour>=15)) and todayDataLen>0):
 						ascid = 72
 						for k in range(0, todayDataLen):
 							cell = chr(ascid+k) + str(row)
 							ws[cell] = todayData[k]
 
-					#½«¿ªÊ¼ºÍ×îºó³É½»Êı¾İ±£´æ
+					#å°†å¼€å§‹å’Œæœ€åæˆäº¤æ•°æ®ä¿å­˜
 					bSaveFlag = 0
 					if (totalline==1 or (totalline<4 and curvol>check_vol1)):
 						bSaveFlag = 1
@@ -759,7 +776,7 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 					elif bSaveFlag==2:
 						savedTrasData2.append(rowData)
 
-					#Ôö¼Ó´óµ¥³É½»¼ÇÂ¼
+					#å¢åŠ å¤§å•æˆäº¤è®°å½•
 					if (curvol>=Large_Volume):
 						rowData = []
 						rowData.append(curtime)
@@ -783,19 +800,19 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 			else:
 				index = line.find(noDataKey)
 				if (index>=0):
-					#ÕÒµ½¹Ø¼ü×Ö£¬µ±Ç°ºÍÒÔºóµÄÒ³Ãæ¶¼Ã»ÓĞÊı¾İ
+					#æ‰¾åˆ°å…³é”®å­—ï¼Œå½“å‰å’Œä»¥åçš„é¡µé¢éƒ½æ²¡æœ‰æ•°æ®
 					#print "KEY word '%s' found, QUIT line='%s' "%(noDataKey, line)
 					noDataFlag = 1
 					break;
 
 				index = line.find(notTrasKey)
 				if (index>=0):
-					#ÕÒµ½¹Ø¼ü×Ö£¬·Ç½»Ò×ÈÕ
+					#æ‰¾åˆ°å…³é”®å­—ï¼Œéäº¤æ˜“æ—¥
 					#print "KEY word '%s' found, QUIT line='%s' "%(notTrasKey, line)
 					notTrasFlag = 1
 					break;
 
-				#Õë¶ÔÒ»¸öÔÂÇ°µÄÀúÊ·¼ÇÂ¼£¬ÕÒµ½Æ¥ÅäµÄ¹Ø¼ü×Ö
+				#é’ˆå¯¹ä¸€ä¸ªæœˆå‰çš„å†å²è®°å½•ï¼Œæ‰¾åˆ°åŒ¹é…çš„å…³é”®å­—
 				if bhist==1:
 					key = frameRe.match(line)
 					if key:
@@ -807,35 +824,35 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 		if bFindHist==1:
 			break
 
-		#Í¨¹ı´Ë·½·¨ÅĞ¶ÏÊÇ·ñ»¹ÓĞÊı¾İ
+		#é€šè¿‡æ­¤æ–¹æ³•åˆ¤æ–­æ˜¯å¦è¿˜æœ‰æ•°æ®
 		if (noDataFlag==1):
 			#print "No data found current page=", i, ", QUIT"
 			break
 
-		#Í¨¹ı´Ë·½·¨ÅĞ¶ÏÊÇ·ñ·Ç½»Ò×ÈÕ
+		#é€šè¿‡æ­¤æ–¹æ³•åˆ¤æ–­æ˜¯å¦éäº¤æ˜“æ—¥
 		if (notTrasFlag==1):
 			#print "No Tras found current page=", i, ", QUIT"
 			break
 
-		#´ËÊ±»¹Ó¦¸ÃÓĞÊı¾İ£¬µ«ÊÇµÃµ½µÄÊı¾İÊıÁ¿Îª0£¬ÖØĞÂ»ñÈ¡Êı¾İ
+		#æ­¤æ—¶è¿˜åº”è¯¥æœ‰æ•°æ®ï¼Œä½†æ˜¯å¾—åˆ°çš„æ•°æ®æ•°é‡ä¸º0ï¼Œé‡æ–°è·å–æ•°æ®
 		if (count==0):
 			if firstRec==1:
 				break
 			if totalline==1:
-				print "Warning: Only one line data"
-				print urlall
+				print("Warning: Only one line data")
+				print(urlall)
 				break
 			if (matchDataFlag==1):
-				print "Warnig: All invalid data in page=", i
+				print("Warnig: All invalid data in page=", i)
 				break
-			print "Warnig: !!! Reload data in page=", i
+			print("Warnig: !!! Reload data in page=", i)
 			reloadUrl += 1
 			if (reloadUrl>9):
-				print "Get Data:»ñÈ¡Êı¾İ¿ÉÄÜ²»ÍêÕû£¬½¨ÒéÖØĞÂ»ñÈ¡"
+				print("Get Data:è·å–æ•°æ®å¯èƒ½ä¸å®Œæ•´ï¼Œå»ºè®®é‡æ–°è·å–")
 				break
 			continue
 
-		#×îºói¼ÓÒ»£¬·ÃÎÊÏÂÒ»Ò³£¬¶ÔÓ¦ for Ñ­»·Æô¶¯´úÂë
+		#æœ€åiåŠ ä¸€ï¼Œè®¿é—®ä¸‹ä¸€é¡µï¼Œå¯¹åº” for å¾ªç¯å¯åŠ¨ä»£ç 
 		i += 1
 	ws.auto_filter.ref = "A1:G1"
 	#ws.auto_filter.add_filter_column(4, ['300'])
@@ -873,14 +890,14 @@ def handle_data(addcsv, prepath, bhist, url, code, qdate, sarr):
 		if bFindHist==1:
 			handle_his_data(addcsv, prepath, hisUrl, code, qdate, stockInfo, sarr)
 		else:
-			print qdate+ " Handle data, No Matched Record"
+			print(qdate+ " Handle data, No Matched Record")
 	else:
 		wb.save(filexlsx)
 		#loginfo()
 		return 0
 	return -1
 
-#´¦ÀíÒªÇóÌø×ªÒ³ÃæµÄÀúÊ·¼ÇÂ¼
+#å¤„ç†è¦æ±‚è·³è½¬é¡µé¢çš„å†å²è®°å½•
 def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 	#print "handle_his_data, url=",url
 	if not os.path.isdir(prepath):
@@ -904,8 +921,8 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 	ws = wb.active
 
 	totalline = 0
-	#¿ÉÄÜÊı¾İÔÚ²»Í¬µÄÒ³Ãæ£¬Í¬Ê±´æÔÚ£¬ÕâÊÇÖØ¸´Êı¾İĞèÒª¹ıÂËÖØ¸´½á¹û
-	#»¹¿ÉÄÜÏàÍ¬Ê±¼ä£¬²úÉú¶à¸ö³É½»Á¿£¬ĞèÒª¶¼±£Áô
+	#å¯èƒ½æ•°æ®åœ¨ä¸åŒçš„é¡µé¢ï¼ŒåŒæ—¶å­˜åœ¨ï¼Œè¿™æ˜¯é‡å¤æ•°æ®éœ€è¦è¿‡æ»¤é‡å¤ç»“æœ
+	#è¿˜å¯èƒ½ç›¸åŒæ—¶é—´ï¼Œäº§ç”Ÿå¤šä¸ªæˆäº¤é‡ï¼Œéœ€è¦éƒ½ä¿ç•™
 	lasttime = ''
 	lastvol = 0
 	pageFtime = ''
@@ -914,14 +931,14 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 	if addcsv==1:
 		filecsv = prepath + filename + '.csv'
 		fcsv = open(filecsv, 'w')
-		strline = '³É½»Ê±¼ä,³É½»¼Û,ÕÇµø·ù,¼Û¸ñ±ä¶¯,³É½»Á¿,³É½»¶î,ĞÔÖÊ'
+		strline = 'æˆäº¤æ—¶é—´,æˆäº¤ä»·,æ¶¨è·Œå¹…,ä»·æ ¼å˜åŠ¨,æˆäº¤é‡,æˆäº¤é¢,æ€§è´¨'
 		fcsv.write(strline)
 		fcsv.write("\n")
 
-	strline = u'³É½»Ê±¼ä,³É½»¼Û,ÕÇµø·ù,¼Û¸ñ±ä¶¯,³É½»Á¿,³É½»¶î,ĞÔÖÊ,ÊÕÅÌ¼Û,ÕÇµø·ù,Ç°ÊÕ¼Û,¿ªÅÌ¼Û,×î¸ß¼Û,×îµÍ¼Û,³É½»Á¿,³É½»¶î'
+	strline = u'æˆäº¤æ—¶é—´,æˆäº¤ä»·,æ¶¨è·Œå¹…,ä»·æ ¼å˜åŠ¨,æˆäº¤é‡,æˆäº¤é¢,æ€§è´¨,æ”¶ç›˜ä»·,æ¶¨è·Œå¹…,å‰æ”¶ä»·,å¼€ç›˜ä»·,æœ€é«˜ä»·,æœ€ä½ä»·,æˆäº¤é‡,æˆäº¤é¢'
 	strObj = strline.split(u',')
 	ws.append(strObj)
-	dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(--|\+?\d+.\d+|-\d+.\d+|\+?\d+|\-\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(ÂôÅÌ|ÂòÅÌ|ÖĞĞÔÅÌ)\D')
+	dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(--|\+?\d+.\d+|-\d+.\d+|\+?\d+|\-\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(å–ç›˜|ä¹°ç›˜|ä¸­æ€§ç›˜)\D')
 	excecount = 0
 	savedTrasData = []
 	savedTrasData2 = []
@@ -933,16 +950,16 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 		#print "HIS(%d):%s" %(i,urlall)
 
 		if excecount>10:
-			print "Quit with exception i=", i
+			print("Quit with exception i=", i)
 			break
 
-		#´´½¨urlÁ´½Ó£¬»ñÈ¡Ã¿Ò»Ò³µÄÊı¾İ
+		#åˆ›å»ºurlé“¾æ¥ï¼Œè·å–æ¯ä¸€é¡µçš„æ•°æ®
 		try:
 			req = urllib2.Request(urlall)
 			res_data = urllib2.urlopen(req, timeout=5).readlines()
 			lineCount = len(res_data)
 		except:
-			print "URL2 except=",urlall
+			print("URL2 except=",urlall)
 			excecount += 1
 			continue
 		else:
@@ -955,7 +972,7 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 		bFtime = 0
 		idx = 0
 		line = ''
-		checkStr = '³É½»Ê±¼ä'
+		checkStr = 'æˆäº¤æ—¶é—´'
 		while True:
 			#print line
 			if idx>=lineCount:
@@ -984,7 +1001,7 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 					if intcurvol==0:
 						continue
 
-					#¼Ç×¡µ±Ç°Ò³µÚÒ»¸öµÄÊ±¼ä
+					#è®°ä½å½“å‰é¡µç¬¬ä¸€ä¸ªçš„æ—¶é—´
 					if (bFtime==0):
 						timeobj = re.search(curtime, pageFtime)
 						if timeobj:
@@ -1007,17 +1024,17 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 						intamount = int(amount_n)
 
 						stateStr = state
-						if cmp(state, 'ÂôÅÌ')==0:
-							stateStr = 'SELLÂôÅÌ'
+						if cmp(state, 'å–ç›˜')==0:
+							stateStr = 'SELLå–ç›˜'
 							handle_volumn(intcurvol, dataObj, 2)
-						elif cmp(state, 'ÂòÅÌ')==0:
+						elif cmp(state, 'ä¹°ç›˜')==0:
 							handle_volumn(intcurvol, dataObj, 1)
-						elif cmp(state, 'ÖĞĞÔÅÌ')==0:
+						elif cmp(state, 'ä¸­æ€§ç›˜')==0:
 							ret = handle_middle_volumn(intcurvol, dataObj, curtime, fluctuate, key.group(3))
 							if ret==1:
-								stateStr = 'ÂòÅÌ'
+								stateStr = 'ä¹°ç›˜'
 							elif ret==2:
-								stateStr = 'SELLÂôÅÌ'
+								stateStr = 'SELLå–ç›˜'
 
 						if addcsv==1:
 							strline = curtime +","+ price +","+ srange +","+ fluctuate +","+ curvol +","+ amount_n +","+ stateStr +"\n"
@@ -1048,7 +1065,7 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 								cell = chr(ascid+k) + str(row)
 								ws[cell] = stockInfo[k]
 
-						#½«¿ªÊ¼ºÍ×îºó³É½»Êı¾İ±£´æ
+						#å°†å¼€å§‹å’Œæœ€åæˆäº¤æ•°æ®ä¿å­˜
 						bSaveFlag = 0
 						if (totalline==1 or (totalline<4 and curvol>check_vol1)):
 							bSaveFlag = 1
@@ -1068,7 +1085,7 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 						elif bSaveFlag==2:
 							savedTrasData2.append(rowData)
 
-						#Ôö¼Ó´óµ¥³É½»¼ÇÂ¼
+						#å¢åŠ å¤§å•æˆäº¤è®°å½•
 						if (curvol>=Large_Volume):
 							rowData = []
 							rowData.append(curtime)
@@ -1084,15 +1101,15 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 				else:
 					endObj = re.search(r'</td><td>', qdate)
 					if (endObj):
-						print "Error line:" + line
+						print("Error line:" + line)
 					else:
 						break;
 
-		#Èç¹ûÃ»ÓĞÈÎºÎÊı¾İµÃµ½£¬±íÊ¾¸ÃÒ³Ã»ÓĞÊı¾İ£¬ÒÔºóÒ³Ò²¶¼Ã»ÓĞÊı¾İ£¬ÍË³öÑ­»·
+		#å¦‚æœæ²¡æœ‰ä»»ä½•æ•°æ®å¾—åˆ°ï¼Œè¡¨ç¤ºè¯¥é¡µæ²¡æœ‰æ•°æ®ï¼Œä»¥åé¡µä¹Ÿéƒ½æ²¡æœ‰æ•°æ®ï¼Œé€€å‡ºå¾ªç¯
 		if (count==0):
-			print "No data found i=", i, ", QUIT"
+			print("No data found i=", i, ", QUIT")
 			break;
-		#×îºói¼ÓÒ»£¬·ÃÎÊÏÂÒ»Ò³£¬¶ÔÓ¦ for Ñ­»·Æô¶¯´úÂë
+		#æœ€åiåŠ ä¸€ï¼Œè®¿é—®ä¸‹ä¸€é¡µï¼Œå¯¹åº” for å¾ªç¯å¯åŠ¨ä»£ç 
 		i += 1
 
 	ws.auto_filter.ref = "A1:G1"
@@ -1114,7 +1131,7 @@ def handle_his_data(addcsv, prepath, url, code, qdate, stockInfo, sarr):
 		write_statics(ws, '', dataObj, qdate, savedTrasData, largeTrasData)
 
 	if (totalline==0):
-		print qdate +" History data, No Matched Record!"
+		print(qdate +" History data, No Matched Record!")
 		filexlsx = prepath +filename+ '_tmp.xlsx'
 		wb.save(filexlsx)
 		os.remove(filexlsx)
@@ -1137,8 +1154,8 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 	Large_Volume = int(volObj[arrlen-1])*2
 
 	totalline = 0
-	#¿ÉÄÜÊı¾İÔÚ²»Í¬µÄÒ³Ãæ£¬Í¬Ê±´æÔÚ£¬ÕâÊÇÖØ¸´Êı¾İĞèÒª¹ıÂËÖØ¸´½á¹û
-	#»¹¿ÉÄÜÏàÍ¬Ê±¼ä£¬²úÉú¶à¸ö³É½»Á¿£¬ĞèÒª¶¼±£Áô
+	#å¯èƒ½æ•°æ®åœ¨ä¸åŒçš„é¡µé¢ï¼ŒåŒæ—¶å­˜åœ¨ï¼Œè¿™æ˜¯é‡å¤æ•°æ®éœ€è¦è¿‡æ»¤é‡å¤ç»“æœ
+	#è¿˜å¯èƒ½ç›¸åŒæ—¶é—´ï¼Œäº§ç”Ÿå¤šä¸ªæˆäº¤é‡ï¼Œéœ€è¦éƒ½ä¿ç•™
 	lasttime = ''
 	lastvol = 0
 	pageFtime = ''
@@ -1151,22 +1168,22 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 
 	cur=datetime.datetime.now()
 
-	strline = u'³É½»Ê±¼ä,³É½»¼Û,ÕÇµø·ù,¼Û¸ñ±ä¶¯,³É½»Á¿,³É½»¶î,ĞÔÖÊ,ÊÕÅÌ¼Û,ÕÇµø·ù,Ç°ÊÕ¼Û,¿ªÅÌ¼Û,×î¸ß¼Û,×îµÍ¼Û,³É½»Á¿,³É½»¶î'
+	strline = u'æˆäº¤æ—¶é—´,æˆäº¤ä»·,æ¶¨è·Œå¹…,ä»·æ ¼å˜åŠ¨,æˆäº¤é‡,æˆäº¤é¢,æ€§è´¨,æ”¶ç›˜ä»·,æ¶¨è·Œå¹…,å‰æ”¶ä»·,å¼€ç›˜ä»·,æœ€é«˜ä»·,æœ€ä½ä»·,æˆäº¤é‡,æˆäº¤é¢'
 	strObj = strline.split(u',')
-	#dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(ÂôÅÌ|ÂòÅÌ|ÖĞĞÔÅÌ)\D')
+	#dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(å–ç›˜|ä¹°ç›˜|ä¸­æ€§ç›˜)\D')
 	dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th>(.*)\D')
 	frameRe = re.compile(r'.*name=\"list_frame\" src=\"(.*)\" frameborder')
-	keyw = 'ÊÕÅÌ¼Û|ÕÇµø·ù|Ç°ÊÕ¼Û|¿ªÅÌ¼Û|×î¸ß¼Û|×îµÍ¼Û|³É½»Á¿|³É½»¶î'
+	keyw = 'æ”¶ç›˜ä»·|æ¶¨è·Œå¹…|å‰æ”¶ä»·|å¼€ç›˜ä»·|æœ€é«˜ä»·|æœ€ä½ä»·|æˆäº¤é‡|æˆäº¤é¢'
 	infoRe = re.compile(r'\D+('+keyw+').*>(\+?-?\d+\.\d+)')
 	excecount = 0
 	stockInfo = []
 	reloadUrl = 0
 	noDataFlag = 0
-	noDataKey = "¸Ã¹ÉÆ±Ã»ÓĞ½»Ò×Êı¾İ"
+	noDataKey = "è¯¥è‚¡ç¥¨æ²¡æœ‰äº¤æ˜“æ•°æ®"
 	notTrasFlag = 0
-	notTrasKey = "ÊäÈëµÄÈÕÆÚÎª·Ç½»Ò×ÈÕÆÚ"
-	#Ã¿Ò»Ò³µÄÊı¾İ£¬Èç¹ûÕÒµ½Æ¥ÅäÊı¾İÔòÉèÖÃÎª1£»½â¾öÓĞÊ±ºòÒ³ÃæÓĞÊı¾İµ«ÊÇÊÕ²»µ½£¬
-	#countÎª0£¬ÖØĞÂ¼ÓÔØ³¢ÊÔÔÙ´Î»ñÈ¡£»Èç¹û½âÎöµ½Êı¾İµÄÒ³Ãæ£¬Èç¹ûcountÎª0¾Í²»ÔÙ¼ÌĞø½âÎöÊı¾İ
+	notTrasKey = "è¾“å…¥çš„æ—¥æœŸä¸ºéäº¤æ˜“æ—¥æœŸ"
+	#æ¯ä¸€é¡µçš„æ•°æ®ï¼Œå¦‚æœæ‰¾åˆ°åŒ¹é…æ•°æ®åˆ™è®¾ç½®ä¸º1ï¼›è§£å†³æœ‰æ—¶å€™é¡µé¢æœ‰æ•°æ®ä½†æ˜¯æ”¶ä¸åˆ°ï¼Œ
+	#countä¸º0ï¼Œé‡æ–°åŠ è½½å°è¯•å†æ¬¡è·å–ï¼›å¦‚æœè§£æåˆ°æ•°æ®çš„é¡µé¢ï¼Œå¦‚æœcountä¸º0å°±ä¸å†ç»§ç»­è§£ææ•°æ®
 	matchDataFlag = 0
 	i = 1
 	lineCount = 0
@@ -1181,7 +1198,7 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 	bAlert = 0
 	bLastAlert = 0
 
-	#ÁÙÊ±´¦Àí·½°¸£¬¶Ô¹úÕ®Äæ»Ø¹º
+	#ä¸´æ—¶å¤„ç†æ–¹æ¡ˆï¼Œå¯¹å›½å€ºé€†å›è´­
 	head5 = code[0:5]
 	bBigChange = (cmp(head5, "sz131")==0) or (cmp(head5, "sh204")==0)
 	for j in range(pageIdx,1000):
@@ -1189,16 +1206,16 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 
 		#print "(%d):%s" %(i,urlall)
 		if excecount>10:
-			print "Quit with exception i=", i
+			print("Quit with exception i=", i)
 			break
 
-		#´´½¨urlÁ´½Ó£¬»ñÈ¡Ã¿Ò»Ò³µÄÊı¾İ
+		#åˆ›å»ºurlé“¾æ¥ï¼Œè·å–æ¯ä¸€é¡µçš„æ•°æ®
 		try:
 			req = urllib2.Request(urlall)
 			res_data = urllib2.urlopen(req, timeout=2).readlines()
 			lineCount = len(res_data)
 		except:
-			print "URL3 except:",urlall
+			print("URL3 except:",urlall)
 			excecount += 1
 			continue
 		else:
@@ -1215,10 +1232,10 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 		idx = 0
 		line = ''
 		
-		#¿ªÊ¼¶ÁÈ¡Ã¿Ò»Ò³·µ»ØµÄÄÚÈİ£¬Ê×ÏÈ²éÕÒ'³É½»Ê±¼ä'/'ÊÕÅÌ¼Û'£¬¹ıÂË´óÁ¿²»ĞèÒªµÄÄÚÈİ
-		checkStr = '³É½»Ê±¼ä'
+		#å¼€å§‹è¯»å–æ¯ä¸€é¡µè¿”å›çš„å†…å®¹ï¼Œé¦–å…ˆæŸ¥æ‰¾'æˆäº¤æ—¶é—´'/'æ”¶ç›˜ä»·'ï¼Œè¿‡æ»¤å¤§é‡ä¸éœ€è¦çš„å†…å®¹
+		checkStr = 'æˆäº¤æ—¶é—´'
 
-		#²éÕÒµ½'³É½»Ê±¼ä'/'ÊÕÅÌ¼Û'£¬¸üĞÂ²éÕÒÄÚÈİÎª'<script type='
+		#æŸ¥æ‰¾åˆ°'æˆäº¤æ—¶é—´'/'æ”¶ç›˜ä»·'ï¼Œæ›´æ–°æŸ¥æ‰¾å†…å®¹ä¸º'<script type='
 		while True:
 			if idx>=lineCount:
 				break
@@ -1238,29 +1255,29 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 			#print line
 			index = line.find(checkStr)
 			if (index>=0):
-				#ÕÒµ½¹Ø¼ü×Ö'<script type='£¬ÕÒµ½ÔòºóÃæµÄÊı¾İ²»ÓÃ·ÖÎö£¬×¼±¸»ñÈ¡ÏÂÒ»Ò³µÄÄÚÈİÁË
+				#æ‰¾åˆ°å…³é”®å­—'<script type='ï¼Œæ‰¾åˆ°åˆ™åé¢çš„æ•°æ®ä¸ç”¨åˆ†æï¼Œå‡†å¤‡è·å–ä¸‹ä¸€é¡µçš„å†…å®¹äº†
 				#print "%s found, QUIT line='%s' "%(checkStr, line)
 				break;
 
-			#key = re.match(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(ÂôÅÌ|ÂòÅÌ|ÖĞĞÔÅÌ)\D', line)
+			#key = re.match(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(å–ç›˜|ä¹°ç›˜|ä¸­æ€§ç›˜)\D', line)
 			key = dtlRe.match(line)
 			if key:
 				#print key.groups(), sys._getframe().f_lineno 
 				curtime = key.group(1)
 				curvol = int(key.group(5))
-				#¼Ç×¡µ±Ç°Ò³µÚÒ»¸öµÄÊ±¼ä
+				#è®°ä½å½“å‰é¡µç¬¬ä¸€ä¸ªçš„æ—¶é—´
 				if (bFtime==0):
 					timeobj = re.search(curtime, pageFtime)
 					if timeobj:
-						print "bFtime 0 quit"
+						print("bFtime 0 quit")
 						break
 					pageFtime = curtime
 					bFtime = 1
-					#µÚÒ»Ìõ¼ÇÂ¼
+					#ç¬¬ä¸€æ¡è®°å½•
 					if j==pageIdx:
 						ret,firstHour,firstMinute,firstSecond = parseTime(pageFtime)
 						if (ret==-1):
-							print "Error£ºGet First Time Fail"
+							print("Errorï¼šGet First Time Fail")
 							break
 						#print "First=",pageFtime
 						curValue = float(key.group(2))
@@ -1272,7 +1289,7 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 				if (ret==-1):
 					continue
 				if (key.group(2)=="0.00") or (key.group(3)=="-100.00%"):
-					print "page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3))
+					print("page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3)))
 					continue
 				if (hour==9 and minute<=20) or (hour==15 and minute>1):
 					count += 1
@@ -1285,9 +1302,9 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 						noDataFlag = 1
 					continue
 
-				#´ËÊ±Õâ¸öifÅĞ¶ÏÃ»ÓĞÒâÒåÁË£¬Ç°Ãæ´úÂë×öÁËÅĞ¶Ï
+				#æ­¤æ—¶è¿™ä¸ªifåˆ¤æ–­æ²¡æœ‰æ„ä¹‰äº†ï¼Œå‰é¢ä»£ç åšäº†åˆ¤æ–­
 				if (key.group(2)=="0.00") or (key.group(3)=="-100.00%"):
-					print "page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3))
+					print("page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3)))
 				else:
 					curprice = key.group(2)
 					fluctuate = key.group(4)
@@ -1300,9 +1317,9 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 					volume = int(key.group(5))
 					state = key.group(7)
 					if state[0:2]=='--':
-						state = 'ÖĞĞÔÅÌ'
+						state = 'ä¸­æ€§ç›˜'
 					else:
-						bsArray = re.match(r'<h\d+>(ÂôÅÌ|ÂòÅÌ|ÖĞĞÔÅÌ)\D', state)
+						bsArray = re.match(r'<h\d+>(å–ç›˜|ä¹°ç›˜|ä¸­æ€§ç›˜)\D', state)
 						state = bsArray.group(1)
 
 					if curvol>Large_Volume:
@@ -1314,13 +1331,13 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 						if bFind==0:
 							Large_Vol_Time.append(curtime)
 							sv = ''
-							if cmp(state, 'ÂôÅÌ')==0:
+							if cmp(state, 'å–ç›˜')==0:
 								sv = 'S'
-							elif cmp(state, 'ÂòÅÌ')==0:
+							elif cmp(state, 'ä¹°ç›˜')==0:
 								sv = 'B'
-							elif cmp(state, 'ÖĞĞÔÅÌ')==0:
+							elif cmp(state, 'ä¸­æ€§ç›˜')==0:
 								sv = 'M'
-							#15·ÖÖÓÄÚµÄ´óµ¥
+							#15åˆ†é’Ÿå†…çš„å¤§å•
 							bMatch = time_range(firstHour, firstMinute, hour, minute, 15)
 							if bMatch==1:
 								if not bBigChange:
@@ -1328,7 +1345,7 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 									ctypes.windll.user32.MessageBoxW(0, msgstr, '', 0)
 					if curvol>=check_vol2:
 						if (len(tmpContPrice)==0):
-							if (state=='ÂôÅÌ' or state=='ÂòÅÌ'):
+							if (state=='å–ç›˜' or state=='ä¹°ç›˜'):
 								tmpContPrice.append(state)
 								tmpContPrice.append(1)
 								tmpContPrice.append(curvol)
@@ -1339,21 +1356,21 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 								if cmp(stateValue, state)==0:
 									tmpContPrice.append(curvol)
 								else:
-									if cmp(state, 'ÂôÅÌ')==0:
+									if cmp(state, 'å–ç›˜')==0:
 										tmpContPrice[1] = 0
-									elif cmp(state, 'ÂòÅÌ')==0:
+									elif cmp(state, 'ä¹°ç›˜')==0:
 										tmpContPrice[1] = 0
-									elif cmp(state, 'ÖĞĞÔÅÌ')==0:
+									elif cmp(state, 'ä¸­æ€§ç›˜')==0:
 										tmpContPrice.append(curvol)
 						bAlert = handle_last_price(tmpContPrice, contPrice)
 						if bLastAlert==1 and bAlert==0:
-							print "Price=", contPrice
+							print("Price=", contPrice)
 							totalVol = 0
 							contPriceLen = len(contPrice)
 							for k in range(0, contPriceLen):
 								totalVol += contPrice[k]
 							sv = 'BB'
-							if tmpContPrice[0]=='ÂôÅÌ':
+							if tmpContPrice[0]=='å–ç›˜':
 								sv = 'SS'
 							if not bBigChange:
 								msgstr = u'Continued(%s) %d: %d'%(sv, contPriceLen, totalVol/contPriceLen)
@@ -1370,7 +1387,7 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 					else:
 						ftfluct = float(fluctuate)
 
-					#Õë¶ÔÇ°5·ÖÖÓµÄÊı¾İ£¬¼ì²éµÃµ½×î´óºÍ×îĞ¡Öµ
+					#é’ˆå¯¹å‰5åˆ†é’Ÿçš„æ•°æ®ï¼Œæ£€æŸ¥å¾—åˆ°æœ€å¤§å’Œæœ€å°å€¼
 					interval = 5
 					bMatch = time_range(firstHour, firstMinute, hour, minute, interval)
 					if bMatch==1:
@@ -1387,47 +1404,47 @@ def analyze_data(url, code, sarr, priceList, contPrice):
 			else:
 				index = line.find(noDataKey)
 				if (index>=0):
-					#ÕÒµ½¹Ø¼ü×Ö£¬µ±Ç°ºÍÒÔºóµÄÒ³Ãæ¶¼Ã»ÓĞÊı¾İ
+					#æ‰¾åˆ°å…³é”®å­—ï¼Œå½“å‰å’Œä»¥åçš„é¡µé¢éƒ½æ²¡æœ‰æ•°æ®
 					#print "KEY word '%s' found, QUIT line='%s' "%(noDataKey, line)
 					noDataFlag = 1
 					break;
 
 				index = line.find(notTrasKey)
 				if (index>=0):
-					#ÕÒµ½¹Ø¼ü×Ö£¬·Ç½»Ò×ÈÕ
+					#æ‰¾åˆ°å…³é”®å­—ï¼Œéäº¤æ˜“æ—¥
 					#print "KEY word '%s' found, QUIT line='%s' "%(notTrasKey, line)
 					notTrasFlag = 1
 					break;
 
-		#Í¨¹ı´Ë·½·¨ÅĞ¶ÏÊÇ·ñ»¹ÓĞÊı¾İ
+		#é€šè¿‡æ­¤æ–¹æ³•åˆ¤æ–­æ˜¯å¦è¿˜æœ‰æ•°æ®
 		if (noDataFlag==1):
 			#print "No data found current page=", i, ", QUIT"
 			break
 
-		#Í¨¹ı´Ë·½·¨ÅĞ¶ÏÊÇ·ñ·Ç½»Ò×ÈÕ
+		#é€šè¿‡æ­¤æ–¹æ³•åˆ¤æ–­æ˜¯å¦éäº¤æ˜“æ—¥
 		if (notTrasFlag==1):
 			#print "No data found current page=", i, ", QUIT"
 			break
 
-		#´ËÊ±»¹Ó¦¸ÃÓĞÊı¾İ£¬µ«ÊÇµÃµ½µÄÊı¾İÊıÁ¿Îª0£¬ÖØĞÂ»ñÈ¡Êı¾İ
+		#æ­¤æ—¶è¿˜åº”è¯¥æœ‰æ•°æ®ï¼Œä½†æ˜¯å¾—åˆ°çš„æ•°æ®æ•°é‡ä¸º0ï¼Œé‡æ–°è·å–æ•°æ®
 		if (count==0):
 			if totalline==1:
-				print "Warning: Only one line data"
+				print("Warning: Only one line data")
 				break
 			if (matchDataFlag==1):
 				#print "Warnig: All invalid data in page=", i
 				break
-			print "Warnig: !!! Reload data in page=", i
+			print("Warnig: !!! Reload data in page=", i)
 			reloadUrl += 1
 			if (reloadUrl>9):
-				print "»ñÈ¡Êı¾İ¿ÉÄÜ²»ÍêÕû£¬½¨ÒéÖØĞÂ»ñÈ¡"
+				print("è·å–æ•°æ®å¯èƒ½ä¸å®Œæ•´ï¼Œå»ºè®®é‡æ–°è·å–")
 				break
 			continue
 
-		#×îºói¼ÓÒ»£¬·ÃÎÊÏÂÒ»Ò³£¬¶ÔÓ¦ for Ñ­»·Æô¶¯´úÂë
+		#æœ€åiåŠ ä¸€ï¼Œè®¿é—®ä¸‹ä¸€é¡µï¼Œå¯¹åº” for å¾ªç¯å¯åŠ¨ä»£ç 
 		i += 1
 
-	#5·ÖÖÓÖ®ÄÚµÄ´óĞ¡Öµ
+	#5åˆ†é’Ÿä¹‹å†…çš„å¤§å°å€¼
 	priceList[0] = curValue
 	priceList[1] = int(curValue*100)
 	priceList[2] = minValue

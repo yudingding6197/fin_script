@@ -1,4 +1,5 @@
 #!/usr/bin/python
+from __future__ import print_function
 from struct import *
 
 def exactStock(fileName):
@@ -34,7 +35,7 @@ def exactStock(fileName):
 		ratio = round((close - preClose)/preClose*100, 2)
 		preClose = close
 		item=[fileName[2:8], dd, str(openPrice), str(high), str(low), str(close), str(ratio), str(amount), str(vol)]
-		print item
+		print(item)
 		items.append(item)
 		b=b+32
 		e=e+32

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -18,7 +19,7 @@ curdate = '%04d-%02d-%02d' %(today.year, today.month, today.day)
 #print curdate
 
 if os.path.isfile(data_path) is False:
-	print "No file:",data_path
+	print("No file:",data_path)
 	exit(0)
 
 file = open(data_path, 'r')
@@ -58,14 +59,14 @@ def get_new_stk_by_ts(yzzt_list, today_open):
 		trade_item = row['timeToMarket']
 		ltgb = row['outstanding']
 		zgb = row['totals']
-		#print type(trade_item) ¾¹È»ÊÇ long ÀàÐÍ
+		#print type(trade_item) ï¿½ï¿½È»ï¿½ï¿½ long ï¿½ï¿½ï¿½ï¿½
 		#trade_string = str(long(trade_item))
 		#trade_date = datetime.datetime.strptime(trade_string, '%Y%m%d').date()
 		#delta = trade_date - base_date
 		#if delta.days<0:
 		#	break
 
-		#»ñµÃÃ¿Ö»¸ö¹ÉÃ¿Ìì½»Ò×Êý¾Ý
+		#ï¿½ï¿½ï¿½Ã¿Ö»ï¿½ï¿½ï¿½ï¿½Ã¿ï¿½ì½»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		day_info_df = ts.get_k_data(code)
 		#print day_info_df
 
@@ -73,7 +74,7 @@ def get_new_stk_by_ts(yzzt_list, today_open):
 		yzzt_day = 0
 		last_close = 0.0
 		td_total = len(day_info_df)
-		#ÈÏÎªYZZT²»»á³¬¹ý 33 ¸ö½»Ò×ÈÕ
+		#ï¿½ï¿½ÎªYZZTï¿½ï¿½ï¿½á³¬ï¿½ï¿½ 33 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		if td_total>33:
 			break
 		for tdidx,tdrow in day_info_df.iterrows():
@@ -88,7 +89,7 @@ def get_new_stk_by_ts(yzzt_list, today_open):
 					b_open = 1
 					break
 
-			#µ±ZT´ò¿ª£¬¾Í»ábreak for Ñ­»·
+			#ï¿½ï¿½ZTï¿½ò¿ª£ï¿½ï¿½Í»ï¿½break for Ñ­ï¿½ï¿½
 			yzzt_day += 1
 		if b_open==0:
 			dt_str=day_info_df.iloc[td_total-1,0]
@@ -101,7 +102,7 @@ def get_new_stk_by_file(yzzt_list, today_open):
 	data_path = "../data/entry/_no_open_cx.txt"
 
 	if os.path.isfile(data_path) is False:
-		print "No file:",data_path
+		print("No file:",data_path)
 		exit(0)
 
 	file = open(data_path, 'r')
@@ -118,19 +119,19 @@ def get_new_stk_by_file(yzzt_list, today_open):
 			yzzt_list.append(code)
 	file.close()
 
-#¶ÁÈ¡Ã¿Ò»Ö»µÄÐÅÏ¢£¬ÅÐ¶ÏÊÇ·ñ³¬¹ý»ùÏß·¶Î§
+#ï¿½ï¿½È¡Ã¿Ò»Ö»ï¿½ï¿½ï¿½ï¿½Ï¢ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½Ç·ñ³¬¹ï¿½ï¿½ï¿½ï¿½ß·ï¿½Î§
 def check_zt_status(yzzt_list, today_open):
 	df=ts.get_realtime_quotes(yzzt_list)
-	#df=ts.get_realtime_quotes('000520')
+	#df=ts.get_realtime_quotes('00520')
 	yzztidx = 0
 	for index,row in df.iterrows():
 		high = float(row['high'])
 		low = float(row['low'])
 		#print row['code'],row['name'],high,low
-		#´ËÊ±²»ÔÙÊÇYZZTÌ¬,½«Êý¾Ýpop out£¬¿ÉÄÜÍ£ÅÆ
+		#ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½YZZTÌ¬,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½pop outï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½
 		if high!=low or (high==0.0 and low==0.0):
 			if high!=0:
-				print yzzt_list[yzztidx],row[0], "NOT YZ"
+				print(yzzt_list[yzztidx],row[0], "NOT YZ")
 				today_open.append(yzzt_list[yzztidx])
 
 			yzzt_list.pop(yzztidx)
@@ -138,7 +139,7 @@ def check_zt_status(yzzt_list, today_open):
 			buy1_vol.pop(yzztidx)
 			continue
 
-		#a´ú±íÂô£¬b´ú±íÂò
+		#aï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½bï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		a1_v = row['a1_v']
 		a1_p = row['a1_p']
 		if row['b1_v']=="":
@@ -150,10 +151,10 @@ def check_zt_status(yzzt_list, today_open):
 
 		if b1_v<base_line[yzztidx]:
 			if base_line[yzztidx]>2000:
-				print "!!!!! Change Base Line:%6s	%5s	%8d"%(yzzt_list[yzztidx],row[0],b1_v)
+				print("!!!!! Change Base Line:%6s	%5s	%8d"%(yzzt_list[yzztidx],row[0],b1_v))
 				base_line[yzztidx]=2000
 			elif base_line[yzztidx]==2000:
-				print "!!!!! Alarm will OPENN:%6s	%5s	%8d"%(yzzt_list[yzztidx],row[0],b1_v)
+				print("!!!!! Alarm will OPENN:%6s	%5s	%8d"%(yzzt_list[yzztidx],row[0],b1_v))
 			yzztidx += 1
 			continue
 		if buy1_vol[yzztidx]<=b1_v:
@@ -163,7 +164,7 @@ def check_zt_status(yzzt_list, today_open):
 
 		delta = buy1_vol[yzztidx]-b1_v
 		if delta>base_line[yzztidx]:
-			print "!!!!! Quickly MISSS:%6s	%5s	%8d	%d,%d,%d"%(yzzt_list[yzztidx],row[0],b1_v,delta,base_line[yzztidx],buy1_vol[yzztidx])
+			print("!!!!! Quickly MISSS:%6s	%5s	%8d	%d,%d,%d"%(yzzt_list[yzztidx],row[0],b1_v,delta,base_line[yzztidx],buy1_vol[yzztidx]))
 			buy1_vol[yzztidx] = b1_v
 		#print yzzt_list[yzztidx], row[0], b1_p, b1_v
 		yzztidx += 1
@@ -176,38 +177,38 @@ yzzt_list = []
 #get_new_stk_by_file(yzzt_list, today_open)
 get_new_stk_by_ts(yzzt_list, today_open)
 if len(yzzt_list)==0:
-	print "No CX Data"
+	print("No CX Data")
 	exit(0)
 
 '''
-print "DAKA£º",len(today_open)
-print today_open
-print "==============="
-print "YIZI£º",len(yzzt_list)
-print yzzt_list
+print("DAKAï¿½ï¿½",len(today_open))
+print(today_open)
+print("===============")
+print("YIZIï¿½ï¿½",len(yzzt_list))
+print(yzzt_list)
 '''
 
-#Ê×ÏÈµÃµ½ By1Á¿£¬ÉèÖÃ³õÊ¼»ùÏß
+#ï¿½ï¿½ï¿½ÈµÃµï¿½ By1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã³ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½
 buy1_vol = []
 base_line = []
 df=ts.get_realtime_quotes(yzzt_list)
 new_yzzt = []
 for index,row in df.iterrows():
 	if row['b1_v']=='':
-		print "Warning: ", yzzt_list[index], "no BUY item"
+		print("Warning: ", yzzt_list[index], "no BUY item")
 		continue
 	new_yzzt.append(yzzt_list[index])
 	buy1_vol.append(int(row['b1_v']))
 	base_line.append(10000)
-	print "%6s	%5s	%.2f	%8s"%(yzzt_list[index], row[0], float(row['b1_p']), row['b1_v'])
+	print("%6s	%5s	%.2f	%8s"%(yzzt_list[index], row[0], float(row['b1_p']), row['b1_v']))
 yzzt_list = new_yzzt
 
-#¿ªÊ¼Ñ­»·¼ì²é By1 Á¿µÄ×´Ì¬
+#ï¿½ï¿½Ê¼Ñ­ï¿½ï¿½ï¿½ï¿½ï¿½ By1 ï¿½ï¿½ï¿½ï¿½×´Ì¬
 while 1:
 	if len(yzzt_list)==0:
 		break;
 	openlen = len(today_open)
 	check_zt_status(yzzt_list, today_open)
 	if openlen != len(today_open):
-		print "New Open ST:", today_open
+		print("New Open ST:", today_open)
 	time.sleep(0.5)

@@ -1,4 +1,5 @@
 #!/usr/bin/python
+from __future__ import print_function
 #-*- encoding: utf8 -*-
 
 DEBUG = True
@@ -179,5 +180,5 @@ type_desc = {
 
 
 if __name__ == '__main__' :
-    print 'red color is ',color["红色"]
-    print type_desc[0x0a].decode('utf8').encode('gbk')
+    print('red color is ',color["红色"])
+    print(type_desc[0x0a].decode('utf8'))

@@ -1,10 +1,11 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
 import sys
 import re
 import os
 import datetime
 import urllib
+from internal._py2shims import *
 import urllib2
 from openpyxl import Workbook
 from openpyxl.reader.excel import load_workbook
@@ -12,12 +13,12 @@ from internal.common import *
 
 #url = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradedetail.php?symbol=sz300001&date=2015-09-10&page=48"
 #url = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradehistory.php?symbol=sz300001&date=2015-09-10&page=1"
-#³É½»Ê±¼ä	³É½»¼Û	ÕÇµø·ù	¼Û¸ñ±ä¶¯	³É½»Á¿(ÊÖ)		³É½»¶î(Ôª)	ÐÔÖÊ
-#	<tr ><th>11:29:48</th><td>14.57</td><td>-3.06%</td><td>+0.01</td><td>16</td><td>23,312</td><th><h1>ÖÐÐÔÅÌ</h1></th></tr>
-#<tr ><th>11:29:36</th><td>14.56</td><td>-3.13%</td><td>--</td><td>9</td><td>13,104</td><th><h6>ÂôÅÌ</h6></th></tr>
-#<tr ><th>11:29:21</th><td>14.56</td><td>-3.13%</td><td>-0.02</td><td>10</td><td>14,560</td><th><h6>ÂôÅÌ</h6></th></tr>
+#ï¿½É½ï¿½Ê±ï¿½ï¿½	ï¿½É½ï¿½ï¿½ï¿½	ï¿½Çµï¿½ï¿½ï¿½	ï¿½Û¸ï¿½ä¶¯	ï¿½É½ï¿½ï¿½ï¿½(ï¿½ï¿½)		ï¿½É½ï¿½ï¿½ï¿½(Ôª)	ï¿½ï¿½ï¿½ï¿½
+#	<tr ><th>11:29:48</th><td>14.57</td><td>-3.06%</td><td>+0.01</td><td>16</td><td>23,312</td><th><h1>ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½</h1></th></tr>
+#<tr ><th>11:29:36</th><td>14.56</td><td>-3.13%</td><td>--</td><td>9</td><td>13,104</td><th><h6>ï¿½ï¿½ï¿½ï¿½</h6></th></tr>
+#<tr ><th>11:29:21</th><td>14.56</td><td>-3.13%</td><td>-0.02</td><td>10</td><td>14,560</td><th><h6>ï¿½ï¿½ï¿½ï¿½</h6></th></tr>
 
-#Èç¹ûÐèÒª¼ÇÂ¼µ½csvÎÄ¼þÖÐ£¬ÐÞ¸Äaddcsv=1
+#ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½Â¼ï¿½ï¿½csvï¿½Ä¼ï¿½ï¿½Ð£ï¿½ï¿½Þ¸ï¿½addcsv=1
 addcsv = 0
 prepath = "../data/"
 url = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradehistory.php"
@@ -26,7 +27,7 @@ xmlfile = "internal/array.xml"
 
 pindex = len(sys.argv)
 if pindex<4:
-	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ´úÂë ¿ªÊ¼Ê±¼ä<YYYYMMDD or MMDD> ½áÊøÊ±¼ä<YYYYMMDD or MMDD> [arr=[number, number...]]\n")
+	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ê¼Ê±ï¿½ï¿½<YYYYMMDD or MMDD> ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½<YYYYMMDD or MMDD> [arr=[number, number...]]\n")
 	exit(1);
 
 code = sys.argv[1]
@@ -52,8 +53,8 @@ eddate = sys.argv[3]
 if cmp(eddate, '.')==0:
 	eddate = '%04d-%02d-%02d' %(today.year, today.month, today.day)
 	edate = datetime.datetime.strptime(eddate, '%Y-%m-%d').date()
-	#Èç¹ûÊÇµ±ÈÕµÄÊý¾ÝÍ¨¹ýhistoryÁ´½ÓÄ¿Ç°²»ÄÜµÃµ½£¬ËùÒÔÔÝÊ±µÃµ½Ç°Ò»ÌìµÄÊý¾Ý
-	#½ñÈÕÊý¾ÝÍ¨¹ýgetToday»ñÈ¡
+	#ï¿½ï¿½ï¿½ï¿½Çµï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½historyï¿½ï¿½ï¿½ï¿½Ä¿Ç°ï¿½ï¿½ï¿½ÜµÃµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½Ãµï¿½Ç°Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½getTodayï¿½ï¿½È¡
 	edate = edate - delta1
 else:
 	ret,eddate = parseDate(eddate, today)
@@ -74,7 +75,7 @@ delta = edate - curdate
 while (delta.days>=0):
 	dltoday = curdate - today
 	if (dltoday.days>0):
-		print "µ±Ç°ÈÕÆÚ(" +curdate.strftime("%Y-%m-%d")+ ")³¬¹ýµ±ÌìÈÕÆÚÁË£¡"
+		print("ï¿½ï¿½Ç°ï¿½ï¿½ï¿½ï¿½(" +curdate.strftime("%Y-%m-%d")+ ")ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë£ï¿½")
 		break
 	qdate = curdate.strftime("%Y-%m-%d")
 	handle_data(addcsv, prepath, 1, url, code, qdate, sarr)

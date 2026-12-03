@@ -1,8 +1,51 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
-import urllib2
-import httplib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
+try:
+    import httplib2
+except ImportError:
+    import urllib.request as _req, urllib.error as _err
+    class _HttpShim:
+        def request(self, uri, method='GET', body=None, headers=None):
+            req = _req.Request(uri, data=body, headers=headers or {}, method=method)
+            try:
+                resp = _req.urlopen(req, timeout=30)
+                hd = {k: resp.headers[k] for k in resp.headers.keys()}
+                return hd, resp.read()
+            except _err.HTTPError as e:
+                hd = {k: e.headers[k] for k in (e.headers.keys() if e.headers else [])}
+                return hd, e.read() if hasattr(e, 'read') else b''
+    httplib2 = type('_HL', (), {'Http': _HttpShim})()
 import json
 import zlib
 import random
@@ -20,7 +63,7 @@ def get_lhb_dfcf(urllink, send_headers1):
 			res_data = urllib2.urlopen(req, timeout=10)
 		except Exception as e:
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 				#print "Error get_lhb_dc urlopen"
 			LOOP_COUNT = LOOP_COUNT+1
 		else:
@@ -28,14 +71,15 @@ def get_lhb_dfcf(urllink, send_headers1):
 
 	#print res_data
 	if res_data is None:
-		print "Open get_lhb_dc URL fail"
+		print("Open get_lhb_dc URL fail")
 		return ""
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	#else:
 	#	print "Content not zip"
 	#print content.decode('utf8')
@@ -59,9 +103,9 @@ def get_lhb_dfcf_http(urllink, send_headers1):
 			#httplib2.debuglevel=1
 			res_data,page= ghttp.request(urllink,headers=send_headers1)
 		except Exception as e:
-			print "Error:", e
+			print("Error:", e)
 			if LOOP_COUNT==2:
-				print "Error get_lhb_dc urlopen"
+				print("Error get_lhb_dc urlopen")
 			LOOP_COUNT = LOOP_COUNT+1
 			break
 		else:
@@ -69,7 +113,7 @@ def get_lhb_dfcf_http(urllink, send_headers1):
 
 	#print res_data
 	if res_data is None:
-		print "Open get_lhb_dc URL fail"
+		print("Open get_lhb_dc URL fail")
 		return ""
 	#print res_data
 	content = page
@@ -86,7 +130,7 @@ def get_lhb_dtl_dfcf(urllink, send_headers1):
 			res_data = urllib2.urlopen(req, timeout=2)
 		except Exception as e:
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 				#print "Error get_lhb_dc urlopen"
 			LOOP_COUNT = LOOP_COUNT+1
 		else:
@@ -94,14 +138,15 @@ def get_lhb_dtl_dfcf(urllink, send_headers1):
 
 	#print res_data
 	if res_data is None:
-		print "Open get_lhb_dc detail URL fail"
+		print("Open get_lhb_dc detail URL fail")
 		return ""
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	#else:
 	#	print "Content not zip"
 	content = content[len(jsPre)+1:-1]

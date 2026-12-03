@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -10,8 +11,8 @@ from openpyxl import Workbook
 from openpyxl.reader.excel  import  load_workbook
 from internal.common import *
 
-#½«Ö¸¶¨ÈÕÆÚµÄ statistics µÄB/SµÄÍ³¼ÆÊý¾Ý£¬·Åµ½¶ÔÓ¦´úÂë_parserÄ¿Â¼£¬
-#Èç000520£¬·Åµ½ ../data/sz000520_parser/ÏÂµÄÎÄ¼þÖÐ
+#ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½ statistics ï¿½ï¿½B/Sï¿½ï¿½Í³ï¿½ï¿½ï¿½ï¿½ï¿½Ý£ï¿½ï¿½Åµï¿½ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½_parserÄ¿Â¼ï¿½ï¿½
+#ï¿½ï¿½00520ï¿½ï¿½ï¿½Åµï¿½ ../data/sz000520_parser/ï¿½Âµï¿½ï¿½Ä¼ï¿½ï¿½ï¿½
 prepath = '../data/'
 sheetName = "statistics"
 allFileNum = 0
@@ -21,40 +22,40 @@ volumeList1 = []
 
 def printPath(level, path,fileList):
 	global allFileNum
-	# ËùÓÐÎÄ¼þ¼Ð£¬µÚÒ»¸ö×Ö¶ÎÊÇ´ÎÄ¿Â¼µÄ¼¶±ð
+	# ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½Ð£ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½Ö¶ï¿½ï¿½Ç´ï¿½Ä¿Â¼ï¿½Ä¼ï¿½ï¿½ï¿½
 	dirList = []
-	# ËùÓÐÎÄ¼þ
+	# ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½
 	#fileList = []
-	# ·µ»ØÒ»¸öÁÐ±í£¬ÆäÖÐ°üº¬ÔÚÄ¿Â¼ÌõÄ¿µÄÃû³Æ(google·­Òë)
+	# ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½Ð±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð°ï¿½ï¿½ï¿½ï¿½ï¿½Ä¿Â¼ï¿½ï¿½Ä¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(googleï¿½ï¿½ï¿½ï¿½)
 	files = os.listdir(path)
-	# ÏÈÌí¼ÓÄ¿Â¼¼¶±ð
+	# ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¿Â¼ï¿½ï¿½ï¿½ï¿½
 	dirList.append(str(level))
 	for f in files:
 		if(os.path.isdir(path + '/' + f)):
-			# ÅÅ³ýÒþ²ØÎÄ¼þ¼Ð¡£ÒòÎªÒþ²ØÎÄ¼þ¼Ð¹ý¶à
+			# ï¿½Å³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½Ð¡ï¿½ï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½Ð¹ï¿½ï¿½ï¿½
 			if(f[0] == '.'):
 				pass
 			else:
-				# Ìí¼Ó·ÇÒþ²ØÎÄ¼þ¼Ð
+				# ï¿½ï¿½ï¿½Ó·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½
 				dirList.append(f)
 		if(os.path.isfile(path + '/' + f)):
-			# Ìí¼ÓÎÄ¼þ
+			# ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½
 			fileList.append(f)
-	# µ±Ò»¸ö±êÖ¾Ê¹ÓÃ£¬ÎÄ¼þ¼ÐÁÐ±íµÚÒ»¸ö¼¶±ð²»´òÓ¡
-	''' Ä¿Ç°²»ÐèÒª×ÓÎÄ¼þ¼Ð
+	# ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½Ö¾Ê¹ï¿½Ã£ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½Ð±ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ð²»´ï¿½Ó¡
+	''' Ä¿Ç°ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½
 	i_dl = 0
 	for dl in dirList:
 		if(i_dl == 0):
 			i_dl = i_dl + 1
 		else:
-			# ´òÓ¡ÖÁ¿ØÖÆÌ¨£¬²»ÊÇµÚÒ»¸öµÄÄ¿Â¼
-			print '-' * (int(dirList[0])), dl
-			# ´òÓ¡Ä¿Â¼ÏÂµÄËùÓÐÎÄ¼þ¼ÐºÍÎÄ¼þ£¬Ä¿Â¼¼¶±ð+1
+			# ï¿½ï¿½Ó¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì¨ï¿½ï¿½ï¿½ï¿½ï¿½Çµï¿½Ò»ï¿½ï¿½ï¿½ï¿½Ä¿Â¼
+			print('-' * (int(dirList[0])), dl)
+			# ï¿½ï¿½Ó¡Ä¿Â¼ï¿½Âµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½Ðºï¿½ï¿½Ä¼ï¿½ï¿½ï¿½Ä¿Â¼ï¿½ï¿½ï¿½ï¿½+1
 			printPath((int(dirList[0]) + 1), path + '/' + dl)
 	for fl in fileList:
-		# ´òÓ¡ÎÄ¼þ
+		# ï¿½ï¿½Ó¡ï¿½Ä¼ï¿½
 		#print '-' * (int(dirList[0])), fl
-		# Ëæ±ã¼ÆËãÒ»ÏÂÓÐ¶àÉÙ¸öÎÄ¼þ
+		# ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½Ù¸ï¿½ï¿½Ä¼ï¿½
 		allFileNum = allFileNum + 1
 		file = os.open(fl, "r")
 	'''
@@ -64,18 +65,18 @@ def printPath(level, path,fileList):
 	for fl in fileList:
 		wkfile = path +"//"+ fl
 		wb = load_workbook(wkfile)
-		print "Worksheet range(s):", wb.get_named_ranges()
-		print "Worksheet name(s):", wb.get_sheet_names()
+		print("Worksheet range(s):", wb.get_named_ranges())
+		print("Worksheet name(s):", wb.get_sheet_names())
 		if sheetName not in wb.get_sheet_names():
-			print "NONNN"
+			print("NONNN")
 			continue
 
 		sheet_ranges_r = wb.get_sheet_by_name(name=sheetName)
-		print "YYYY:"
-		print sheet_ranges_r
+		print("YYYY:")
+		print(sheet_ranges_r)
 	'''	
 
-# ½¨Á¢´æ´¢Êý¾ÝµÄ×Öµä 
+# ï¿½ï¿½ï¿½ï¿½ï¿½æ´¢ï¿½ï¿½ï¿½Ýµï¿½ï¿½Öµï¿½ 
 data_dic = []
 bCheckDate = 0
 
@@ -92,10 +93,10 @@ def parseFile(path, filename):
 	ws = wb.get_sheet_by_name(name=sheetName)
 	max_column = ws.max_column
 	if max_column<7:
-		print "column(%d) too short, please check" % max_column
+		print("column(%d) too short, please check" % max_column)
 		return
 
-	#°ÑÊý¾Ý´æµ½×ÖµäÖÐ
+	#ï¿½ï¿½ï¿½ï¿½ï¿½Ý´æµ½ï¿½Öµï¿½ï¿½ï¿½
 	pid = ''
 	data_list = []
 	for rx in range(1,ws.max_row):
@@ -114,7 +115,7 @@ def parseFile(path, filename):
 			break
 		if (w1 is None) or (w2 is None) or (w3 is None) or (w4 is None)\
 			or (w5 is None) or (w6 is None) or (w7 is None):
-			print rx,"Ä³Ïî¼ÇÂ¼ÎªNone£¬²»ÕýÈ·", w1, w2, w3, w4, w5, w6, w7 
+			print(rx,"Ä³ï¿½ï¿½ï¿½Â¼ÎªNoneï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È·", w1, w2, w3, w4, w5, w6, w7)
 			continue
 		temp_list = [w1,w2,w3,w4,w5,w6,w7,w8,w9]
 		if rx==1:
@@ -128,22 +129,22 @@ def parseFile(path, filename):
 			volumeList1.append(w1)
 		else:
 			if volumeList1[rx-2]!=w1:
-				print "Warning: Line(%d) value not match (%d,%d)" %(rx, volumeList1[rx-1],w1)
+				print("Warning: Line(%d) value not match (%d,%d)" %(rx, volumeList1[rx-1],w1))
 	if upd_flag==0:
 		upd_flag=1
 	#print volumeList, volumeList1
 
-	#µÃµ½½»Ò×ÐÅÏ¢£¬¿ªÅÌ¼Û£¬ÊÕÅÌ¼ÛµÈ
+	#ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¢ï¿½ï¿½ï¿½ï¿½ï¿½Ì¼Û£ï¿½ï¿½ï¿½ï¿½Ì¼Ûµï¿½
 	ws = wb.get_sheet_by_name(name='Sheet')
 	max_column = ws.max_row
 	w1 = ws.cell(row = 2, column = 8).value
 	w2 = ws.cell(row = 2, column = 9).value
 	w3 = ws.cell(row = 2, column = 10).value
 	w4 = ws.cell(row = 2, column = 11).value
-	#¿ªÅÌÊÕÅÌ³É½»Á¿
+	#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì³É½ï¿½ï¿½ï¿½
 	w5 = ws.cell(row = max_column, column = 5).value
 	w6 = ws.cell(row = 2, column = 5).value
-	#³É½»Á¿
+	#ï¿½É½ï¿½ï¿½ï¿½
 	w7 = ws.cell(row = 2, column = 14).value
 	w7 = int(w7)
 	'''
@@ -155,7 +156,7 @@ def parseFile(path, filename):
 	v4 = '%02.02f'%(w4)
 	v1 = '%02.02f'%(w1)
 	'''
-	#·Ö±ðÊÇ£º×òÊÕ¼Û,¿ªÅÌ¼Û,ÊÕÅÌ¼Û,ÕÇ·ù,¿ªÅÌ³É½»,ÊÕÅÌ³É½»,³É½»Á¿
+	#ï¿½Ö±ï¿½ï¿½Ç£ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½,ï¿½ï¿½ï¿½Ì¼ï¿½,ï¿½ï¿½ï¿½Ì¼ï¿½,ï¿½Ç·ï¿½,ï¿½ï¿½ï¿½Ì³É½ï¿½,ï¿½ï¿½ï¿½Ì³É½ï¿½,ï¿½É½ï¿½ï¿½ï¿½
 	#trade_info = [v3, v4, v1, f1]
 	trade_info = [w3, w4, w1, w2, w5, w6, w7]
 
@@ -169,7 +170,7 @@ def createResultFile(path, filename):
 
 	dataObjLen = len(data_dic)
 	if dataObjLen==0:
-		print "Ã»ÓÐÊý¾Ý"
+		print("Ã»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")
 		return
 	
 	wb = Workbook()
@@ -190,20 +191,20 @@ def addStatVolume(ws, flag):
 
 	i = 0
 	bsIndex = 0
-	strline = u'Ç°ÊÕ¼Û,¿ªÅÌ¼Û,ÊÕÅÌ¼Û,ÕÇµø·ù,¿ªÅÌ³É½»,ÊÕÅÌ³É½»,³É½»Á¿'
+	strline = u'Ç°ï¿½Õ¼ï¿½,ï¿½ï¿½ï¿½Ì¼ï¿½,ï¿½ï¿½ï¿½Ì¼ï¿½,ï¿½Çµï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Ì³É½ï¿½,ï¿½ï¿½ï¿½Ì³É½ï¿½,ï¿½É½ï¿½ï¿½ï¿½'
 	strObj = strline.split(u',')
 	strObjLen = len(strObj)
 	title.append('Date')
 	if flag==0:
 		title.append('FLUC')
-	#ÔÚdetailÒ³ÃæÏÖÔÚ¼ÓÈë
+	#ï¿½ï¿½detailÒ³ï¿½ï¿½ï¿½ï¿½ï¿½Ú¼ï¿½ï¿½ï¿½
 	elif flag==1:
 		for j in range(0,strObjLen):
 			title.append(strObj[j])
-	#µÃµ½B/SÁÐµÄÆðÊ¼index
+	#ï¿½Ãµï¿½B/Sï¿½Ðµï¿½ï¿½ï¿½Ê¼index
 	bsIndex = len(title)
 
-	#Ìí¼ÓB200,S200µÈtitle
+	#ï¿½ï¿½ï¿½ï¿½B200,S200ï¿½ï¿½title
 	for fltvol in volumeList1:
 		bs = 'B%d'%(fltvol)
 		title.append(bs)
@@ -213,7 +214,7 @@ def addStatVolume(ws, flag):
 			percent = 'P%d'%(fltvol)
 			title.append(percent)
 
-	#ÔÚÍ³¼ÆÒ³ÃæÏÖÔÚ¼ÓÈë
+	#ï¿½ï¿½Í³ï¿½ï¿½Ò³ï¿½ï¿½ï¿½ï¿½ï¿½Ú¼ï¿½ï¿½ï¿½
 	if flag==0:
 		for j in range(0,strObjLen):
 			title.append(strObj[j])
@@ -223,7 +224,7 @@ def addStatVolume(ws, flag):
 		cell = chr(ascid+i) + str(row)
 		ws[cell] = title[i]
 
-	#Á½ÖÖ·½Ê½¶¨Òå list ³¤¶È
+	#ï¿½ï¿½ï¿½Ö·ï¿½Ê½ï¿½ï¿½ï¿½ï¿½ list ï¿½ï¿½ï¿½ï¿½
 	dlen = len(volumeList1)
 	buy  = [0 for x in range(dlen)]
 	sell = [0 for x in range(dlen)]
@@ -240,13 +241,13 @@ def addStatVolume(ws, flag):
 		i += 1
 
 		if flag==0:
-			#Ìí¼Óµ±Ìì½»Ò×ÕÇµø·ù
+			#ï¿½ï¿½ï¿½Óµï¿½ï¿½ì½»ï¿½ï¿½ï¿½Çµï¿½ï¿½ï¿½
 			trade_info = day_list[2]
 			cell = chr(ascid+i) + str(row)
 			ws[cell] = trade_info[3]
 			i += 1
 		elif flag==1:
-			#Ìí¼Óµ±Ìì½»Ò×ÐÅÏ¢
+			#ï¿½ï¿½ï¿½Óµï¿½ï¿½ì½»ï¿½ï¿½ï¿½ï¿½Ï¢
 			trade_info = day_list[2]
 			for j in range(0, len(trade_info)):
 				cell = chr(ascid+i) + str(row)
@@ -267,13 +268,13 @@ def addStatVolume(ws, flag):
 			ws[cell] = data_list[3]
 			i += 1
 
-			#µÃµ½µ±ÌìÂòÂô×ÜÁ¿
+			#ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 			if data_list[0]==0:
 				dayBVolume = data_list[1]
 				daySVolume = data_list[3]
 				#print dayBVolume, daySVolume
 
-			#Ìí¼Ó°Ù·Ö±È
+			#ï¿½ï¿½ï¿½Ó°Ù·Ö±ï¿½
 			if data_list[0]==200 or data_list[0]==300 or (flag==1 and data_list[0]!=0):
 				stat[j] = 1
 				if dayBVolume==0:
@@ -291,7 +292,7 @@ def addStatVolume(ws, flag):
 			j += 1
 
 		if flag==0:
-			#Ìí¼Óµ±Ìì½»Ò×ÐÅÏ¢
+			#ï¿½ï¿½ï¿½Óµï¿½ï¿½ì½»ï¿½ï¿½ï¿½ï¿½Ï¢
 			trade_info = day_list[2]
 			for j in range(0, len(trade_info)):
 				cell = chr(ascid+i) + str(row)
@@ -305,8 +306,8 @@ def addStatVolume(ws, flag):
 	ws[cell] = "Total"
 	index += bsIndex
 	number = len(buy)
-	#¸÷×ÔÍ³¼ÆÂòÈë³É½»Á¿×ÜÁ¿ºÍÂô³ö³É½»Á¿×ÜÁ¿£¬
-	#ÓÐÐ©ÁÐ»¹°üÀ¨£º·ÖÁ¿ÂòÈë(Âô³ö)/×Ü¹²ÂòÈë(Âô³ö)µÄÕ¼±È
+	#ï¿½ï¿½ï¿½ï¿½Í³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½É½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	#ï¿½ï¿½Ð©ï¿½Ð»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½)/ï¿½Ü¹ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½)ï¿½ï¿½Õ¼ï¿½ï¿½
 	for i in range(0, number):
 		cell = chr(ascid+index) + str(row)
 		ws[cell] = buy[i]
@@ -333,7 +334,7 @@ def addStatVolume(ws, flag):
 			index += 1
 	row += 1
 
-	#·ÖÁ¿ÂòÈë(Âô³ö)/×Ü¹²ÂòÈë(Âô³ö) µÄÕ¼±È
+	#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½)/ï¿½Ü¹ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½Õ¼ï¿½ï¿½
 	totalBVol = buy[0]
 	totalSVol = sell[0]
 	column = bsIndex+2
@@ -361,7 +362,7 @@ def addStatVolume(ws, flag):
 			column += 1
 	row += 1
 
-	#·ÖÁ¿ÂòÈë(Âô³ö)/ÂòÈëÂô³ö×ÜÁ¿ µÄÕ¼±È
+	#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½)/ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Õ¼ï¿½ï¿½
 	column = bsIndex
 	totoalVol = totalBVol+totalSVol
 	for i in range(0, number):
@@ -401,7 +402,7 @@ def statByVolume(path, filename):
 
 	dataObjLen = len(data_dic)
 	if dataObjLen==0:
-		print "Ã»ÓÐÊý¾Ý"
+		print("Ã»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")
 		return
 	
 	wb = Workbook()
@@ -434,7 +435,7 @@ def statByVolume(path, filename):
 					else:
 						ws[cell] = data_list[i]
 				row += 1
-		#Ð´ÍêÏàÍ¬Êý¾ÝÈ»ºó¿ÕÒ»ÐÐ
+		#Ð´ï¿½ï¿½ï¿½ï¿½Í¬ï¿½ï¿½ï¿½ï¿½È»ï¿½ï¿½ï¿½Ò»ï¿½ï¿½
 		row += 1
 	wb.save(wkfile)
 
@@ -444,7 +445,7 @@ if __name__ == '__main__':
 	if pindex==2 or pindex==4:
 		pass
 	else:
-		sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ´úÂë [¿ªÊ¼Ê±¼ä<YYYYMMDD or MMDD>] [½áÊøÊ±¼ä<YYYYMMDD or MMDD>]\n")
+		sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ï¿½ï¿½ï¿½ï¿½ [ï¿½ï¿½Ê¼Ê±ï¿½ï¿½<YYYYMMDD or MMDD>] [ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½<YYYYMMDD or MMDD>]\n")
 		exit(1);
 
 	code = sys.argv[1]
@@ -478,13 +479,13 @@ if __name__ == '__main__':
 			if ret==-1:
 				exit(1)
 		endObj = time.strptime(eddate, "%Y-%m-%d")
-		#ÉèÖÃ¼ì²é±êÖ¾Î»
+		#ï¿½ï¿½ï¿½Ã¼ï¿½ï¿½ï¿½Ö¾Î»
 		bCheckDate = 1
 
 	fileList = []
 	path = prepath + code
 	if not os.path.isdir(path):
-		print "'"+ path +"' not a dir"
+		print("'"+ path +"' not a dir")
 		exit(1)
 
 	resPath = prepath + code + "_parse"
@@ -509,7 +510,7 @@ if __name__ == '__main__':
 				try:
 					curObj = time.strptime(fileDate, "%Y-%m-%d")
 				except:
-					print "Invalid date:",fileDate
+					print("Invalid date:",fileDate)
 					continue
 
 				if curObj<startObj or curObj>endObj:
@@ -517,7 +518,7 @@ if __name__ == '__main__':
 			#print path, filename
 			parseFile(path, filename)
 			i += 1
-		#½ö½öµÃµ½¸¸ÎÄ¼þ¼ÐµÄÎÄ¼þ£¬ºöÂÔ×ÓÎÄ¼þ¼ÐÏÂÎÄ¼þ
+		#ï¿½ï¿½ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½Ðµï¿½ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½
 		break
 
 	fctime = '_%02d%02d_%02d%02d'%(startObj.tm_mon, startObj.tm_mday, endObj.tm_mon, endObj.tm_mday)

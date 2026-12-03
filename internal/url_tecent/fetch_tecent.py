@@ -1,9 +1,38 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import json
 import re
-import urllib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 import zlib
 import time
 import datetime
@@ -37,28 +66,29 @@ def get_qq_lastday():
 			LOOP_COUNT += 1
 			time.sleep(0.5)
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 		else:
 			break
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	idx = content.index('0~~')
 	dt_cnt = content[idx+3:idx+3+8]
 	
 	nowToday = datetime.date.today()
 	ret,dt_cnt = parseDate(dt_cnt,nowToday)
-	print dt_cnt
+	print(dt_cnt)
 
 #获取多个STK的实时信息
 #还有另外一个链接，但是数据信息不大
 #https://qt.gtimg.cn/r=0.8409869808238&q=s_sz000559,s_sz000913,s_sz002048
 def get_qq_mul_info(codeList):
 	scode = ",".join(codeList)
-	print scode
+	print(scode)
 	url = "http://qt.gtimg.cn/q=" + scode
 	LOOP_COUNT  = 0
 	#print "qq lastDay", url
@@ -70,22 +100,23 @@ def get_qq_mul_info(codeList):
 			LOOP_COUNT += 1
 			time.sleep(0.5)
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 		else:
 			break
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	#print content
 	objCont = content.split(';')
 	stInfo = objCont[0][12:-2]
-	print stInfo
-	print '\n'
+	print(stInfo)
+	print('\n')
 	stInfo = objCont[1][12:-2]
-	print stInfo
+	print(stInfo)
 	#print cnt
 
 #获取K Line日线的记录
@@ -115,11 +146,12 @@ def fetch_kday_page_qq(url):  #获取页面数据
 	if opener is None:
 		return None
 	
-	content = opener.read()
+	content = opener._r.read()
 	respInfo = opener.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	return content
 
 def get_tecent_kline_day(location, index_temp, days=301):

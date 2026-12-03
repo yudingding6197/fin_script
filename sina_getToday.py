@@ -1,21 +1,22 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
 import sys
 import re
 import os
 import string
 import datetime
 import urllib
+from internal._py2shims import *
 import urllib2
 from openpyxl import Workbook
 from openpyxl.reader.excel  import  load_workbook
 import internal.common
 
 #url = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradedetail.php?symbol=sz300001&date=2015-09-10&page=48"
-#³É½»Ê±¼ä	³É½»¼Û	ÕÇµø·ù	¼Û¸ñ±ä¶¯	³É½»Á¿(ÊÖ)		³É½»¶î(Ôª)	ÐÔÖÊ
-#	<tr ><th>11:29:48</th><td>14.57</td><td>-3.06%</td><td>+0.01</td><td>16</td><td>23,312</td><th><h1>ÖÐÐÔÅÌ</h1></th></tr>
-#<tr ><th>11:29:36</th><td>14.56</td><td>-3.13%</td><td>--</td><td>9</td><td>13,104</td><th><h6>ÂôÅÌ</h6></th></tr>
-#<tr ><th>11:29:21</th><td>14.56</td><td>-3.13%</td><td>-0.02</td><td>10</td><td>14,560</td><th><h6>ÂôÅÌ</h6></th></tr>
+#ï¿½É½ï¿½Ê±ï¿½ï¿½	ï¿½É½ï¿½ï¿½ï¿½	ï¿½Çµï¿½ï¿½ï¿½	ï¿½Û¸ï¿½ä¶¯	ï¿½É½ï¿½ï¿½ï¿½(ï¿½ï¿½)		ï¿½É½ï¿½ï¿½ï¿½(Ôª)	ï¿½ï¿½ï¿½ï¿½
+#	<tr ><th>11:29:48</th><td>14.57</td><td>-3.06%</td><td>+0.01</td><td>16</td><td>23,312</td><th><h1>ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½</h1></th></tr>
+#<tr ><th>11:29:36</th><td>14.56</td><td>-3.13%</td><td>--</td><td>9</td><td>13,104</td><th><h6>ï¿½ï¿½ï¿½ï¿½</h6></th></tr>
+#<tr ><th>11:29:21</th><td>14.56</td><td>-3.13%</td><td>-0.02</td><td>10</td><td>14,560</td><th><h6>ï¿½ï¿½ï¿½ï¿½</h6></th></tr>
 
 addcsv = 0
 prepath = "../data/"
@@ -24,7 +25,7 @@ xmlfile = "internal/array.xml"
 
 pindex = len(sys.argv)
 if pindex<2:
-	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ´úÂë [arr=[number, number...]]\n")
+	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ï¿½ï¿½ï¿½ï¿½ [arr=[number, number...]]\n")
 	exit(1);
 
 code = sys.argv[1]
@@ -47,13 +48,13 @@ if pindex==3:
 	for i in range(0, len(arrObj)):
 		val = arrObj[i].isdigit()
 		if val is False:
-			print "Invalide parameter:" + sarr
+			print("Invalide parameter:" + sarr)
 			exit(1)
 else:
 	sarr = get_data_array(sys.argv[1], xmlfile)
 
 ret = internal.common.handle_data(addcsv, prepath, 0, url, code, qdate, sarr)
 if ret==0:
-	print "Get %s:%s OK!"%(code, qdate)
+	print("Get %s:%s OK!"%(code, qdate))
 
 

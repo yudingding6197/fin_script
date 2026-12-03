@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
 import sys
 import re
 import os
@@ -12,10 +12,10 @@ from openpyxl import Workbook
 from openpyxl.reader.excel  import  load_workbook
 from internal.common import *
 
-#¿ÉÒÔÏÈÖ´ÐÐdebug\newstk_get.py,µÃµ½½ñÈÕµÄnew
+#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ï¿½debug\newstk_get.py,ï¿½Ãµï¿½ï¿½ï¿½ï¿½Õµï¿½new
 #
 
-#¶ÁÈ¡±í¸ñÖÐµÄ¼Û¸ñ
+#ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ÐµÄ¼Û¸ï¿½
 def get_xg_fx():
 	sheet_st = "Sheet"
 	wkfile = "../data/entry/xingu/faxing.xlsx"
@@ -65,7 +65,7 @@ def get_xg_fx():
 
 	return xg_df
 
-#µÃµ½ÒÔÇ°±£´æ´ÎÐÂÊý¾Ý
+#ï¿½Ãµï¿½ï¿½ï¿½Ç°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 def get_hist_cx():
 	sheet_st = "Sheet"
 	wkfile = "../data/entry/cixin/cx_anly_latest.xlsx"
@@ -95,12 +95,12 @@ def get_hist_cx():
 		return item_list
 	return None
 
-#µÃµ½µ±ÌìÉÏµÄItem
+#ï¿½Ãµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½Item
 def get_xg_trade(xg_trade_list, xg_df):
 	sheet_st = "Sheet"
 	wkfile = "../data/entry/trade/ns_info.xlsx"
 	if os.path.isfile(wkfile) is False:
-		print "Error: No File:", wkfile
+		print("Error: No File:", wkfile)
 		return None
 
 	wb = load_workbook(wkfile)
@@ -117,7 +117,7 @@ def get_xg_trade(xg_trade_list, xg_df):
 		liutong_gb = ws.cell(row = rx, column = 4).value
 		zong_gb = ws.cell(row = rx, column = 5).value
 
-		#print xg_df.ix[w1][u'·¢ÐÐÁ¿']
+		#print xg_df.ix[w1][u'ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½']
 		#ipo_date = xg_df.ix[w1]['timeToMarket']
 		#liutong_gb = xg_df.ix[w1]['outstanding']
 		#zong_gb = xg_df.ix[w1]['totals']
@@ -145,7 +145,7 @@ def append_stk_info(stockInfo, ws):
 def get_stock_data(code):
 	ret, pcode = parseCode(code)
 	if ret==-1:
-		print code, "Parse it fail"
+		print(code, "Parse it fail")
 		return (-1, "", "")
 
 	start=time.clock()
@@ -159,7 +159,7 @@ def get_stock_data(code):
 			time.sleep(0.5)
 			end = time.clock()
 			if LOOP_COUNT==3:
-				print code,"Exception=",LOOP_COUNT," ",end-start
+				print(code,"Exception=",LOOP_COUNT," ",end-start)
 		else:
 			break
 	if trdf is not None:
@@ -178,7 +178,7 @@ def get_stock_data(code):
 			LOOP_COUNT += 1
 			end = time.clock()
 			if LOOP_COUNT==3:
-				print code,"push2 gtimg Exception=",LOOP_COUNT," ",end-start
+				print(code,"push2 gtimg Exception=",LOOP_COUNT," ",end-start)
 		else:
 			break;
 	if stockData is None:
@@ -209,7 +209,7 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 	else:
 		return
 	#print type(ipo_date), type(liutong_gb), type(zong_gb)
-	#print type(ipo_date) ¾¹È»ÊÇ long ÀàÐÍ
+	#print type(ipo_date) ï¿½ï¿½È»ï¿½ï¿½ long ï¿½ï¿½ï¿½ï¿½
 	#print code, ipo_date, liutong_gb, zong_gb
 	if long(ipo_date)==0:
 		return
@@ -220,7 +220,7 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 		return
 	#print code, type,  '================'
 	
-	#½ö½ö´¦ÀíÀàÐÍ2µÄÇé¿ö
+	#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½2ï¿½ï¿½ï¿½ï¿½ï¿½
 	if type==2 and hisList is not None:
 		#today = datetime.date.today()
 		#cmp_delta = today - trade_date
@@ -231,15 +231,15 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 			tmpInfo = hisList[j]
 			break
 		if len(tmpInfo)==0:
-			#¿ÉÄÜ×òÌìÊý¾ÝÃ»ÓÐ±£´æ£¬ÓÐÐÂÉÏÊÐ
-			print code, "latest data not include the stk"
+			#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½Ð±ï¿½ï¿½æ£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+			print(code, "latest data not include the stk")
 		elif tmpInfo[3]==0:
 			pass
 		else:
 			append_stk_info(tmpInfo, ws)
 			return
 
-	#»ñµÃÃ¿Ö»¸ö¹ÉÃ¿Ìì½»Ò×Êý¾Ý
+	#ï¿½ï¿½ï¿½Ã¿Ö»ï¿½ï¿½ï¿½ï¿½Ã¿ï¿½ì½»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	LOOP_COUNT = 0
 	tddf = None
 	while LOOP_COUNT<3:
@@ -251,31 +251,31 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 		else:
 			break;
 	if tddf is None:
-		print "Timeout to get k data of " + code +", Quit"
+		print("Timeout to get k data of " + code +", Quit")
 		exit(0)
 
-	print code, type, trade_date, len(tddf)
+	print(code, type, trade_date, len(tddf))
 	b_open = 0
 	b_break = 0
 	b_log_cxkb = 0
 	yzzt_day = 0
 	last_close = 0.0
 	td_total = len(tddf)
-	fengban_vol = 0		#·â°åÊýÁ¿
+	fengban_vol = 0		#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	fengliu_prop = 0.0
 	last_day_vol = 0.0
 	turnover = 0.0
 	cxkb_date = 0
-	kbzt_days = 0		#½ö½ö¼ÆËã´ò¿ªÕÇÍ£µ±ÌìÊÇ·ñÔÙÕÇÍ£
+	kbzt_days = 0		#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½Í£
 	kbczt_days = 0
-	kbdt_days = 0		#½ö½ö¼ÆËã´ò¿ªÕÇÍ£µ±ÌìÊÇ·ñÔÙÕÇÍ£
+	kbdt_days = 0		#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½Í£
 	for tdidx,tdrow in tddf.iterrows():
 		open = tdrow[1]
 		close = tdrow[2]
 		high = tdrow['high']
 		low = tdrow['low']
 		last_day_vol = tdrow['volume']
-		#high == low ÒâÎ¶YZZT
+		#high == low ï¿½ï¿½Î¶YZZT
 		#print code,name,kbczt_days,kbzt_days,tdrow['date'],high,low
 		if high==low:
 			yzzt_day += 1
@@ -285,17 +285,17 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 				kbzt_days += 1
 			continue
 
-		#ÐÂ¹ÉµÚÒ»Ìì¿ÉÄÜ high!=low
+		#ï¿½Â¹Éµï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ high!=low
 		if yzzt_day!=0:
 			b_open = 1
 			opn_date_str = tdrow['date']
-			#½üËÆÕÇÍ£´¦Àí
+			#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½
 			zt_price = last_close * 1.0992
 			dt_price = last_close * 0.9005
 			#print code,name,last_close,close,zt_price,high,kbczt_days,kbzt_days
 			if (close>=zt_price or high>=zt_price) and (kbdt_days==0):
-				#Í¨¹ý¼ÆËã¿ª°åºó³åÕÇÍ£ºÍÕÇÍ£µÄÌìÊý½øÐÐÅÐ¶Ï
-				#±ÜÃâµÚÒ»Ìì³åÕÇÍ££¬µÚ¶þÌìÕÇÍ££¬¼ÆËãÎª¿ª°åÕÇÍ£
+				#Í¨ï¿½ï¿½ï¿½ï¿½ï¿½ã¿ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶ï¿½
+				#ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½Ú¶ï¿½ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í£
 				if kbczt_days==kbzt_days and close>=zt_price:
 					kbzt_days += 1
 				kbczt_days += 1
@@ -305,7 +305,7 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 				b_break = 1
 			b_log_cxkb = 1
 		else:
-			#Õë¶ÔÌØÊâÐÂ¹É£ºÕÐÉÌÉß¿Ú¡¢ÎÂÊÏ¹É·ÝµÈ
+			#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Â¹É£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß¿Ú¡ï¿½ï¿½ï¿½ï¿½Ï¹É·Ýµï¿½
 			if open<=close and close==high and low==open:
 				yzzt_day += 1
 			else:
@@ -315,7 +315,7 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 				opn_date_str = tdrow['date']
 		last_close = close
 		
-		#¾¡¹Ü¿ª°å£¬µ«ÊÇ¿ÉÄÜ»¹»á¼ÌÐø¼ÆËãZT or DTÌìÊý£¬ÐèÒª¼ÇÂ¼¿ª°åÈÕÆÚ
+		#ï¿½ï¿½ï¿½Ü¿ï¿½ï¿½å£¬ï¿½ï¿½ï¿½Ç¿ï¿½ï¿½Ü»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ZT or DTï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½Â¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		if b_log_cxkb==1:
 			if cxkb_date==0:
 				opn_date_int = ''.join(opn_date_str.split('-'))
@@ -323,14 +323,14 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 		if b_break==1:
 			break
 
-	#Ö»ÓÐÃ»ÓÐ´ò¿ªµÄCX£¬²Å¼ÆËãÕâ¼¸ÏîÊý¾Ý£¬´ò¿ªµÄ¾ÍºöÂÔ
+	#Ö»ï¿½ï¿½Ã»ï¿½Ð´ò¿ªµï¿½CXï¿½ï¿½ï¿½Å¼ï¿½ï¿½ï¿½ï¿½â¼¸ï¿½ï¿½ï¿½ï¿½ï¿½Ý£ï¿½ï¿½ò¿ªµÄ¾Íºï¿½ï¿½ï¿½
 	if b_open==0:
 		LOOP_COUNT = 0
 		trdf = None
 
 		ret, volstr, rt_name = get_stock_data(code)
 		if ret==-1:
-			print code, "Timeout to get item data"
+			print(code, "Timeout to get item data")
 			exit(0)
 
 		#volstr = trdf.iloc[0,10]
@@ -338,12 +338,12 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 			fengban_vol = int(volstr)
 			fengliu_prop = fengban_vol/(liutong_gb*10000)
 			turnover = last_day_vol/(liutong_gb*10000)
-		#ÅÐ¶ÏÃû×Ö£¬±ÜÃâCX»¹ÊÇ N...¸ñÊ½
+		#ï¿½Ð¶ï¿½ï¿½ï¿½ï¿½Ö£ï¿½ï¿½ï¿½ï¿½ï¿½CXï¿½ï¿½ï¿½ï¿½ N...ï¿½ï¿½Ê½
 		#rt_name = trdf.iloc[0,0]
 		if name!=rt_name:
 			name = rt_name
 
-	#×·¼ÓÊý¾Ý,Á÷Í¨ÊÐÖµ¡¢×ÜÊÐÖµ
+	#×·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½Í¨ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
 	liutong_sz = liutong_gb*last_close
 	zong_sz = zong_gb*last_close
 	stockInfo.append(code)
@@ -354,7 +354,7 @@ def parse_item_data(type, code, row, xg_df, ws, hisList):
 		if code in xg_list:
 			stockInfo.append(xg_df.ix[code][3])
 		else:
-			print code,name, "No in list"
+			print(code,name, "No in list")
 	stockInfo.append(b_open)
 	stockInfo.append(yzzt_day)
 	stockInfo.append(last_close)
@@ -389,11 +389,11 @@ if __name__ =='__main__':
 	new_st_list = []
 	new_st_dt = get_xg_trade(new_st_list, xg_df)
 
-	#´Ó×îÐÂµÄÐÂ¹É½»Ò×ÖÐ»ñµÃÊý¾Ý
+	#ï¿½ï¿½ï¿½ï¿½ï¿½Âµï¿½ï¿½Â¹É½ï¿½ï¿½ï¿½ï¿½Ð»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	hist_list = get_hist_cx()
 	#print hist_df.head(15)
 
-	#µÃµ½basic info
+	#ï¿½Ãµï¿½basic info
 	while LOOP_COUNT<3:
 		try:
 			df = ts.get_stock_basics()
@@ -403,7 +403,7 @@ if __name__ =='__main__':
 		else:
 			break;
 	if df is None:
-		print "Timeout to get stock basic info"
+		print("Timeout to get stock basic info")
 		exit(0)
 	df1 = df[df.timeToMarket>0]
 	df1 = df1.sort_values(['timeToMarket'], 0, False)
@@ -417,7 +417,7 @@ if __name__ =='__main__':
 		if new_st_list[i] in st_bas_list:
 			pass
 		else:
-			print new_st_list[i], " Not Exist"
+			print(new_st_list[i], " Not Exist")
 			st_list.append(new_st_list[i])
 	#print st_list
 
@@ -425,14 +425,14 @@ if __name__ =='__main__':
 	wb = Workbook()
 	# grab the active worksheet
 	ws = wb.active
-	strline = u'´úÂë,Ãû³Æ,·¢ÐÐ¼Û,¿ª°å,·â°åÈÕ,·â°å¼Û,ÉÏÊÐÈÕ,¿ª°åÈÕ,¿ª°åZT,¿ª°åCZT,Á÷Í¨¹É±¾,Á÷Í¨ÊÐÖµ,×Ü¹É±¾,×ÜÊÐÖµ,·âµ¥ÊýÁ¿,·âµ¥Á÷Í¨±È,»»ÊÖÂÊ,¿ª°åDT'
+	strline = u'ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Ð¼ï¿½,ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ZT,ï¿½ï¿½ï¿½ï¿½CZT,ï¿½ï¿½Í¨ï¿½É±ï¿½,ï¿½ï¿½Í¨ï¿½ï¿½Öµ,ï¿½Ü¹É±ï¿½,ï¿½ï¿½ï¿½ï¿½Öµ,ï¿½âµ¥ï¿½ï¿½ï¿½ï¿½,ï¿½âµ¥ï¿½ï¿½Í¨ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½DT'
 	strObj = strline.split(u',')
 	ws.append(strObj)
-	#Ëæ×ÅÁÐÊý½øÐÐ¸Ä±ä
+	#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¸Ä±ï¿½
 	ws.auto_filter.ref = "A1:R1"
 	excel_row = 2
 
-	#Èç¹ûÓÐ½ñÈÕ·¢ÐÐ¸ö¹É
+	#ï¿½ï¿½ï¿½ï¿½Ð½ï¿½ï¿½Õ·ï¿½ï¿½Ð¸ï¿½ï¿½ï¿½
 	for st_item in st_list:
 		row = new_st_dt.ix[st_item]
 		parse_item_data(1, st_item, row, xg_df, ws, hist_list)
@@ -451,4 +451,4 @@ if __name__ =='__main__':
 	wb.save(filexlsx1)
 	cpfile = prepath1 + "cx_anly_latest.xlsx"
 	shutil.copy(filexlsx1, cpfile)
-	print "Get CX Finished"
+	print("Get CX Finished")

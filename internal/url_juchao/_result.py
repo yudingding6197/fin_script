@@ -1,3 +1,4 @@
+from __future__ import print_function
 #def get_trade__tips(curdate)
 #www.cninfo.com.cn/new/information/memoQuery?queryDate=2020-08-05
 

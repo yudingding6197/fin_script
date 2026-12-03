@@ -1,13 +1,46 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import json
 import re
 import getopt
-import urllib2
+import zlib
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 import time
 import gzip
-from StringIO import StringIO
+try:
+    from StringIO import StringIO
+except ImportError:
+    from io import StringIO
 
 # The fucking SINA, need add "Referer":"http://finance.sina.com.cn", otherwise will occur error!
 common_sn_fetch = {
@@ -30,7 +63,7 @@ def get_sina_lastday():
 	try:
 		stockData = urllib2.urlopen(url).read()
 	except:
-		print "URL timeout"
+		print("URL timeout")
 		return
 	'''
 	LOOP_COUNT  = 0
@@ -44,7 +77,7 @@ def get_sina_lastday():
 			LOOP_COUNT += 1
 			time.sleep(0.5)
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 		else:
 			break
 	#print "===",stockData
@@ -77,7 +110,7 @@ def get_realtime_data(st_list):
 	if stockData is None:
 		print("Get sina data fail", url)
 		return
-	print stockData[:100]
+	print(stockData[:100])
 	return
 
 	
@@ -107,7 +140,7 @@ def get_price_list(code):
 	if stockData is None:
 		print("Get sina data fail", url)
 		return
-	print stockData[:100]
+	print(stockData[:100])
 	return
 
 total_headers = {
@@ -134,7 +167,7 @@ def get_stk_total_num_bySina():
 			return data
 		except Exception as e:
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 			LOOP_COUNT += 1
 			continue
 		else:
@@ -153,35 +186,35 @@ def fetch_each_page_data_bySina(curpage, numPerPage=80, sortVal='symbol', upDown
 	req.add_header('Accept-Encoding', 'gzip, deflate')
 	req.add_header('Accept-Language', 'zh-CN,zh;q=0.9')
 
-	raw = ''
+	raw = b''
 	resp = None
 	LOOP_COUNT = 0
 	while LOOP_COUNT<3:
 		try:
 			resp   = urllib2.urlopen(req, timeout=10)
-			raw    = resp.read()
-			#print('raw: tp', type(raw))
+			raw    = resp._r.read()  # 拿原始 bytes
 		except Exception as e:
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 			LOOP_COUNT += 1
 			time.sleep(2)
 			continue
 		else:
 			break
 	if resp is None:
-		print "Please check data from Sina1 at", curpage
+		print("Please check data from Sina1 at", curpage)
 		exit(1)
 
 	try:
 		if resp.info().get('Content-Encoding') == 'gzip':
-			#print "Compress gzip"
-			raw = gzip.GzipFile(fileobj=StringIO(raw)).read()
+			raw = zlib.decompress(raw, 16+zlib.MAX_WBITS)
+		if isinstance(raw, bytes):
+			raw = raw.decode('utf-8', errors='replace')
 		dic = json.loads(raw)
 		return 1, dic
 	except Exception as e:
-		print "Error:pg=", curpage, e
-		return 0
+		print("Error:pg=", curpage, e)
+		return 0, None
 	return 0, None
 
 '''
@@ -236,7 +269,7 @@ def fix_short_names_byTX(st_list):
 		LOOP_COUNT = 0
 		while LOOP_COUNT<3:
 			try:
-				raw = urllib2.urlopen(req, timeout=15).read()
+				raw = urllib2.urlopen(req, timeout=15)._r.read()
 			except Exception as e:
 				if LOOP_COUNT==2:
 					print("Error:fix_short_names_byTX:", e)

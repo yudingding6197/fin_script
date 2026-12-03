@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
 import sys
+from internal._py2shims import *
 import urllib2
 import re
 import datetime

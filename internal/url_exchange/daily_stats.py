@@ -1,9 +1,38 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import json
 import zlib
 import random
-import urllib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 from collections import OrderedDict
 
 #交易所的url
@@ -40,7 +69,7 @@ def query_szse_daily_stats(query_date, type='string'):
 			res_data = urllib2.urlopen(req, timeout=1)
 		except Exception as e:
 			if LOOP_COUNT==2:
-				print "Error: urlopen", e
+				print("Error: urlopen", e)
 				exit(0)
 			LOOP_COUNT = LOOP_COUNT+1
 		else:
@@ -50,7 +79,7 @@ def query_szse_daily_stats(query_date, type='string'):
 	if res_data is None:
 		return None
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
@@ -103,7 +132,7 @@ def query_shse_daily_stats(query_date, type='string'):
 			res_data = urllib2.urlopen(req, timeout=1)
 		except Exception as e:
 			if LOOP_COUNT==2:
-				print "Error: urlopen", e
+				print("Error: urlopen", e)
 				exit(0)
 			LOOP_COUNT = LOOP_COUNT+1
 		else:
@@ -113,17 +142,18 @@ def query_shse_daily_stats(query_date, type='string'):
 	if res_data is None:
 		return None
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	content = content.strip()
 	
 	content = content[len(jsonCb)+1:-1]
 	errIdx = content.find("'error_en'")
 	if errIdx != -1:
-		print "Error: invalid content"
-		print content.decode('utf8')
+		print("Error: invalid content")
+		print(content.decode('utf8'))
 		return None
 	#print content.decode('utf8')
 	#print content

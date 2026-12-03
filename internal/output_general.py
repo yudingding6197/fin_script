@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -19,7 +20,7 @@ def show_real_index(show_idx, src='sn'):
 		f_pre_cls = float(idxObj[2])
 		f_price = float(idxObj[3])
 		ratio = round((f_price-f_pre_cls)*100/f_pre_cls, 2)
-		print "%8.2f(%6s)"%(f_price, ratio)
+		print("%8.2f(%6s)"%(f_price, ratio))
 
 def log_set(value):
 	global g_log_dbg
@@ -31,5 +32,5 @@ def log_output(func_name, line_no):
 	print("LOG %s:%d"%(func_name, line_no))
 
 if __name__=="__main__":
-	print "Realtime Common Interface"
+	print("Realtime Common Interface")
 	

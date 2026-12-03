@@ -1,9 +1,10 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
 import sys
 import re
 import os
 import datetime
+from internal._py2shims import *
 import urllib2
 import getopt
 from openpyxl import Workbook
@@ -49,7 +50,7 @@ if __name__ == "__main__":
 		else:
 			break;
 	if st_bas is None:
-		print "Timeout to get stock basic info"
+		print("Timeout to get stock basic info")
 		exit(0)
 	st_pb_base = st_bas[st_bas.pb!=0]
 	st_pb_base = st_pb_base.sort_values(['timeToMarket'], 0, False)
@@ -68,7 +69,7 @@ if __name__ == "__main__":
 	print(st_list[:10])
 
 '''
-#Èç¹ûÐèÒª¼ÇÂ¼µ½csvÎÄ¼þÖÐ£¬ÐÞ¸Äaddcsv=1
+#ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½Â¼ï¿½ï¿½csvï¿½Ä¼ï¿½ï¿½Ð£ï¿½ï¿½Þ¸ï¿½addcsv=1
 addcsv = 0
 prepath = "../data/"
 url = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradehistory.php"
@@ -76,7 +77,7 @@ xmlfile = "internal/array.xml"
 
 pindex = len(sys.argv)
 if pindex<3:
-	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ´úÂë Ê±¼ä<YYYY-MM-DD or MM-DD> Ç¿ÖÆÌæ»»<0 or 1> [arr=[number, number...]]\n")
+	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ï¿½ï¿½ï¿½ï¿½ Ê±ï¿½ï¿½<YYYY-MM-DD or MM-DD> Ç¿ï¿½ï¿½ï¿½æ»»<0 or 1> [arr=[number, number...]]\n")
 	exit(1);
 
 code = sys.argv[1]
@@ -109,7 +110,7 @@ init_trade_obj()
 edate = datetime.datetime.strptime(stdate, '%Y-%m-%d').date()
 delta = edate - today
 if (delta.days>=0):
-	print "Warning:ÈÕÆÚ¿ÉÄÜ²»ÕýÈ·£¬µ¼ÖÂÊý¾Ý´íÎó£¡"
+	print("Warning:ï¿½ï¿½ï¿½Ú¿ï¿½ï¿½Ü²ï¿½ï¿½ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý´ï¿½ï¿½ï¿½")
 
 ts_handle_data(addcsv, prepath, 1, url, code, stdate, replace, sarr)
 '''

@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
 
+from __future__ import print_function
 #历史上涨停天数分析
 import sys
 import getopt
@@ -68,10 +69,10 @@ def showContinueZT(curStat, cur_date):
 			if value==cDays:
 				list.append(item)
 	if len(list)>0:
-		print ("%s%s"%('\n', cur_date))
+		print(("%s%s"%('\n', cur_date)))
 		for i in range(len(list)):
 			item = list[i]
-			print item[0], item[1], item[7]
+			print(item[0], item[1], item[7])
 	
 	
 param_config = {
@@ -122,5 +123,5 @@ if __name__=='__main__':
 
 	release_trade_list()
 	endTm = datetime.datetime.now()
-	print "END ", (endTm-beginTm)
+	print("END ", (endTm-beginTm))
 		

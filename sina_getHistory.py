@@ -1,16 +1,17 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
 import sys
 import re
 import os
 import datetime
 import urllib
+from internal._py2shims import *
 import urllib2
 from openpyxl import Workbook
 from openpyxl.reader.excel import load_workbook
 from internal.common import *
 
-#Èç¹ûÐèÒª¼ÇÂ¼µ½csvÎÄ¼þÖÐ£¬ÐÞ¸Äaddcsv=1
+#ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½Â¼ï¿½ï¿½csvï¿½Ä¼ï¿½ï¿½Ð£ï¿½ï¿½Þ¸ï¿½addcsv=1
 addcsv = 0
 prepath = "../data/"
 url = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradehistory.php"
@@ -18,7 +19,7 @@ xmlfile = "internal/array.xml"
 
 pindex = len(sys.argv)
 if pindex<3:
-	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ´úÂë Ê±¼ä<YYYY-MM-DD or MM-DD> [arr=[number, number...]]\n")
+	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ï¿½ï¿½ï¿½ï¿½ Ê±ï¿½ï¿½<YYYY-MM-DD or MM-DD> [arr=[number, number...]]\n")
 	exit(1);
 
 code = sys.argv[1]
@@ -45,7 +46,7 @@ else:
 edate = datetime.datetime.strptime(stdate, '%Y-%m-%d').date()
 delta = edate - today
 if (delta.days>=0):
-	print "Warning:ÈÕÆÚ¿ÉÄÜ²»ÕýÈ·£¬µ¼ÖÂÊý¾Ý´íÎó£¡"
+	print("Warning:ï¿½ï¿½ï¿½Ú¿ï¿½ï¿½Ü²ï¿½ï¿½ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý´ï¿½ï¿½ï¿½")
 
 handle_data(addcsv, prepath, 1, url, code, stdate, sarr)
 

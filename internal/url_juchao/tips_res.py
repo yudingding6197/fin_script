@@ -1,10 +1,34 @@
 #!/usr/bin/env python
 # -*- coding:gbk -*-
+from __future__ import print_function
 import sys
 import re
 import os
-import urllib
-import urllib2
+try:
+    import urllib
+    import urllib2
+except ImportError:
+    import urllib.parse as _up
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _urllib_shim:
+        urlencode = staticmethod(_up.urlencode)
+        quote = staticmethod(_up.quote)
+        unquote = staticmethod(_up.unquote)
+        HTTPError = _ur_err.HTTPError
+    urllib = _urllib_shim()
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def info(self): return self._r.info()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 import json
 import zlib
 
@@ -37,22 +61,22 @@ u'obObjectId': 1001126068
 "szshSRTbTrade0111":
 	{
 	"suspensionTbTrades":[
-		{"f001d0111":1595554200000,"obSeccode0111":"002473","obSecname0111":"圣莱达","f002d0111":1595813400000,"f004v0111":"停牌1天","f005v0111":"实行其他风险警示","obMemo0111":null,"obRectime0111":1595513775000,"obModtime0111":1595513775000,"obIsvalid0111":"1","obObjectId":1002380879,"f006v0111":"A股","f007v0111":"001001","obSeqId":6123826506,"f009v0111":"Trading Suspension for 1 Day","f010v0111":"Risk Warning","lastMtime":1595513778000,"tradeType":null},
-		{"f001d0111":1595554201000,"obSeccode0111":"300853","obSecname0111":"N申昊","f002d0111":1595556002000,"f004v0111":null,"f005v0111":"盘中临时停牌","obMemo0111":null,"obRectime0111":1595555057000,"obModtime0111":1595555057000,"obIsvalid0111":"1","obObjectId":1002792209,"f006v0111":"A股","f007v0111":"001001","obSeqId":6127218036,"f009v0111":null,"f010v0111":null,"lastMtime":1595555062000,"tradeType":null},
+		{"f001d0111":1595554200000,"obSeccode0111":"002473","obSecname0111":"圣","f002d0111":1595813400000,"f004v0111":"停1","f005v0111":"实站示","obMemo0111":null,"obRectime0111":1595513775000,"obModtime0111":1595513775000,"obIsvalid0111":"1","obObjectId":1002380879,"f006v0111":"A","f007v0111":"001001","obSeqId":6123826506,"f009v0111":"Trading Suspension for 1 Day","f010v0111":"Risk Warning","lastMtime":1595513778000,"tradeType":null},
+		{"f001d0111":1595554201000,"obSeccode0111":"300853","obSecname0111":"N","f002d0111":1595556002000,"f004v0111":null,"f005v0111":"时停","obMemo0111":null,"obRectime0111":1595555057000,"obModtime0111":1595555057000,"obIsvalid0111":"1","obObjectId":1002792209,"f006v0111":"A","f007v0111":"001001","obSeqId":6127218036,"f009v0111":null,"f010v0111":null,"lastMtime":1595555062000,"tradeType":null},
 	"resumptionTbTrades":[
 		{
 		"f001d0111":1595467800000,
 		"obSeccode0111":"000611",
-		"obSecname0111":"*ST天首",
+		"obSecname0111":"*ST",
 		"f002d0111":1595554200000,
-		"f004v0111":"停牌1天",
-		"f005v0111":"撤销退市风险警示公告",
+		"f004v0111":"停1",
+		"f005v0111":"蟹站示",
 		"obMemo0111":null,
 		"obRectime0111":1595424980000,
 		"obModtime0111":1595424980000,
 		"obIsvalid0111":"1",
 		"obObjectId":1001126068,
-		"f006v0111":"A股",
+		"f006v0111":"A",
 		"f007v0111":"001001",
 		"obSeqId":6115954884,
 		"f009v0111":"Trading Suspension for 1 Day",
@@ -82,28 +106,32 @@ def get_trade_tips(curdate):
 	urlall = url + curdate
 	dict = {}
 	data = urllib.urlencode(dict)
+	if isinstance(data, str):
+		data = data.encode('utf-8')
 
 	LOOP_COUNT = 0
 	res_data=None
 	#print('get_trade_tips', urlall)
-	#这是POST请求
+	#POST
 	while LOOP_COUNT<3:
 		try:
 			req = urllib2.Request(urlall, data, headers=jc_headers)
 			res_data = urllib2.urlopen(req)
-		except:
-			print "Error",sys._getframe().f_code.co_name
+		except Exception as e:
+			if LOOP_COUNT == 2:
+				print("Error", sys._getframe().f_code.co_name, type(e).__name__, e)
 			LOOP_COUNT = LOOP_COUNT+1
 		else:
 			break
 	if res_data is None:
 		return None
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS)
+		content = content.decode('utf-8', errors='replace')
 	#print content
 	return content
 
@@ -125,29 +153,35 @@ def get_tingfupai_res(curdate):
 	urlall = url + curdate
 	dict = {}
 	data = urllib.urlencode(dict)
+	if isinstance(data, str):
+		data = data.encode('utf-8')
 
 	LOOP_COUNT = 0
 	res_data=None
 	#print('tingfup', urlall)
-	#这是POST请求
+	#POST
 	while LOOP_COUNT<3:
 		try:
 			req = urllib2.Request(urlall, data, headers=jc_tfp_headers)
 			res_data = urllib2.urlopen(req)
-		except:
+		except Exception as e:
 			if LOOP_COUNT==2:
-				print "Error",sys._getframe().f_code.co_name
+				import traceback
+				print("Error", sys._getframe().f_code.co_name, type(e).__name__, e)
+				traceback.print_exc()
 			LOOP_COUNT = LOOP_COUNT+1
 		else:
 			break
-	#意外：偶然juchao网站无法访问
+	#猓号既籮uchao站薹
 	if res_data is None:
 		return None
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
-		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = zlib.decompress(content, 16+zlib.MAX_WBITS)
+	if isinstance(content, bytes):
+		content = content.decode('utf-8', errors='replace')
 	#print "CONTTTT", content
 	return content
 
@@ -157,13 +191,13 @@ if __name__=="__main__":
 		td = '2020-08-16'
 	else:
 		td = sys.argv[1]
-	print "tradate", td
+	print("tradate", td)
 	
 	cnt = get_trade_tips(td)
-	print cnt
+	print(cnt)
 	dict = json.loads(cnt)
-	print dict['clusterSRTbTrade0112']['queryDate']
-	print dict['clusterSRTbTrade0112']['srTbTrade0112s']
+	print(dict['clusterSRTbTrade0112']['queryDate'])
+	print(dict['clusterSRTbTrade0112']['srTbTrade0112s'])
 	
 	#file = open("_test.log", 'w')
 	#json.dump(dict['clusterSRTbTrade0112']['srTbTrade0112s'], file)

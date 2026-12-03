@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -9,7 +10,36 @@ import datetime
 import platform
 import shutil
 import getopt
-import urllib2,time
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
+import time
 import datetime
 import threading
 
@@ -73,7 +103,7 @@ def analyze_status2(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tr
 
 	#排除当天没有交易
 	if pre_close==0:
-		print "PRE_CLOSE Not exist!!!", code, name
+		print("PRE_CLOSE Not exist!!!", code, name)
 		return -1
 
 	if high==0 or low==0:
@@ -299,7 +329,7 @@ def analyze_status2(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tr
 				bGetDays, count=checkZDTInfo(code, name, fpFlag, 1, preStat)
 				'''
 				if fpFlag==1:
-					print "FuPai DT or DTFT", code, name
+					print("FuPai DT or DTFT", code, name)
 					bGetDays = 1
 				elif TS_FLAG==1:
 					if name[:2]==u'退市':
@@ -407,13 +437,13 @@ def check_CX_open_ban2(code, name, props, stcsItem, trade_date, pre30_date, toda
 
 	kFl = ''
 	if trade_date[:4] != pre30_date[:4]:
-		print "Kuai Nian", trade_date[:4], pre30_date[:4]
+		print("Kuai Nian", trade_date[:4], pre30_date[:4])
 		return -1
 	else:
 		year = trade_date[:4]
 		kFl = REAL_DAILY_PRE_FD + year + '/json/' + 'j' + code + ".txt"
 		if os.path.exists(kFl) is False:
-			print "Error: Not exists", kFl
+			print("Error: Not exists", kFl)
 			return -1
 		kFile = open(kFl, "r")
 		lobj = json.load(kFile)
@@ -432,7 +462,7 @@ def check_CX_open_ban2(code, name, props, stcsItem, trade_date, pre30_date, toda
 		trdDt = datetime.datetime.strptime(trade_date, '%Y-%m-%d').date()
 		listDt = datetime.datetime.strptime(l_date, '%Y-%m-%d').date()
 		if (listDt-trdDt).days>0:
-			print "Warning: days great", trade_date, listDt
+			print("Warning: days great", trade_date, listDt)
 			break
 		if i==0:
 			yzzt_day += 1
@@ -456,7 +486,7 @@ def check_CX_open_ban2(code, name, props, stcsItem, trade_date, pre30_date, toda
 				chg_perc = round((price-preClose)*100/preClose,2)
 				open_list = [code, name, chg_perc, price, yzzt_day]
 				today_open.append(open_list)
-				print open_list
+				print(open_list)
 			break
 		else:
 			#不是YZZT
@@ -543,7 +573,7 @@ def qry_loop(index, qryArgs, trade_date, qLock=None):
 			zdt_price = item[1][12]
 			type = 1
 		else:
-			print "Invalid type", desc
+			print("Invalid type", desc)
 			break
 		if code not in j_tdx.keys():
 			print ("Warning: %s not in dict, perhaps TuiShi" % (code))
@@ -604,7 +634,7 @@ def update_zdt_time(stcsItem, trade_date):
 		item.join()
 
 	for item in stcsItem.lst_non_yzcx_zt:
-		print item[0], item[1], item[9]
+		print(item[0], item[1], item[9])
 		chuban = item[9]
 		zt_time_analyze(item[0], chuban, stcsItem)
 	'''

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -29,7 +30,7 @@ class Logger_IO(object):
 		self.log.flush()
 		pass
 
-#¿ÉÒÔºÍshow_dt_info ºÏ²¢, Í¨¹ý desc in ['DT','ZT']½øÐÐÅÐ¶Ï
+#ï¿½ï¿½ï¿½Ôºï¿½show_dt_info ï¿½Ï²ï¿½, Í¨ï¿½ï¿½ desc in ['DT','ZT']ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶ï¿½
 def show_zt_info(zt_list, desc, fmt, outstr, pconfig):
 	number = len(zt_list)
 	endstr = ''
@@ -43,7 +44,7 @@ def show_zt_info(zt_list, desc, fmt, outstr, pconfig):
 			number = 10
 		endstr = '......'
 
-	print outstr
+	print(outstr)
 	df = pd.DataFrame(zt_list)
 	if pconfig['SortByTime']==1:
 		if desc=="ZT":
@@ -73,11 +74,11 @@ def show_zt_info(zt_list, desc, fmt, outstr, pconfig):
 		elif desc=="ZTHL":
 			cxFlag += ' ' + itm_lst[11]
 			str = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9],itm_lst[10])
-		print str
+		print(str)
 		i += 1
 		if i>number:
 			break
-	print endstr
+	print(endstr)
 
 def show_dt_info(dt_list, desc, fmt, pconfig):
 	number = len(dt_list)
@@ -107,7 +108,7 @@ def show_dt_info(dt_list, desc, fmt, pconfig):
 		elif desc=="DTFT":
 			df = df.sort_values([2,7], 0, False)
 	i = 1
-	print str
+	print(str)
 	for index,itm_lst in df.iterrows():
 		cxFlag = ''
 		if itm_lst[8]<CX_DAYS:
@@ -120,11 +121,11 @@ def show_dt_info(dt_list, desc, fmt, pconfig):
 		elif desc=="DTFT":
 			cxFlag += ' ' + itm_lst[11]
 			str = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9],itm_lst[10])
-		print str
+		print(str)
 		i += 1
 		if i>number:
 			break
-	print endstr
+	print(endstr)
 
 def filter_dtft(dtft_list, perc):
 	if len(dtft_list)==0:
@@ -145,11 +146,11 @@ fmt_time = '%d-%02d-%02d %02d:%02d' %(cur.year, cur.month, cur.day, cur.hour, cu
 flname = prepath + "realtime.txt"
 if os.path.isfile(flname):
 	os.remove(flname)
-#ÖØ¶¨ÏòÍ¬Ê±Êä³öµ½consoleºÍÎÄ¼þ
+#ï¿½Ø¶ï¿½ï¿½ï¿½Í¬Ê±ï¿½ï¿½ï¿½ï¿½ï¿½consoleï¿½ï¿½ï¿½Ä¼ï¿½
 sys.stdout = Logger_IO(flname)
 
 print("Please first use quick search")
-print "TIME:",fmt_time
+print("TIME:",fmt_time)
 
 #show index information
 show_idx = ['000001', '399001', '399005', '399006','399678']
@@ -178,8 +179,8 @@ for option, value in optlist:
 		param_config["DFCF"] = 1
 #print param_config
 
-#comment¼ÓÔÚÕâÀï±ãÓÚµ÷ÊÔ
-#µÃµ½ËùÓÐ½»Ò×itemµÄcode
+#commentï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Úµï¿½ï¿½ï¿½
+#ï¿½Ãµï¿½ï¿½ï¿½ï¿½Ð½ï¿½ï¿½ï¿½itemï¿½ï¿½code
 new_st_list = []
 st_list = []
 if param_config["DFCF"]==1:
@@ -198,7 +199,7 @@ else:
 		else:
 			break;
 	if st_bas is None:
-		print "Timeout to get stock basic info"
+		print("Timeout to get stock basic info")
 		exit(0)
 	st_pb_base = st_bas[st_bas.pb!=0]
 	st_pb_base = st_pb_base.sort_values(['timeToMarket'], 0, False)
@@ -236,8 +237,8 @@ if status==-1:
 non_cx_yz = len(stcsItem.lst_non_yzcx_yzzt)
 cx_yz = stcsItem.s_yzzt-non_cx_yz
 
-#»ñÈ¡Êý¾Ý½øÐÐ´òÓ¡
-str_opn = "[%d %d %d %d] %3d ÉÏ,%3d ÏÂ" % (stcsItem.s_open_zt,stcsItem.s_close_zt,stcsItem.s_open_T_zt,stcsItem.s_dk_zt, stcsItem.s_sw_zt, stcsItem.s_xw_zt)
+#ï¿½ï¿½È¡ï¿½ï¿½ï¿½Ý½ï¿½ï¿½Ð´ï¿½Ó¡
+str_opn = "[%d %d %d %d] %3d ï¿½ï¿½,%3d ï¿½ï¿½" % (stcsItem.s_open_zt,stcsItem.s_close_zt,stcsItem.s_open_T_zt,stcsItem.s_dk_zt, stcsItem.s_sw_zt, stcsItem.s_xw_zt)
 if sysstr == "Linux":
 	str_opn = str_opn.decode('gbk').encode('utf-8')
 
@@ -249,21 +250,21 @@ if stcsItem.s_open_dt_dk>0:
 DaoT = stcsItem.s_open_dt-stcsItem.s_yzdt-stcsItem.s_open_dt_dk
 if DaoT>0:
 	str_dt = "%s, %d DaoT " % (str_dt, DaoT)
-print "			ST(%d ZT %d DT)		%s" % (stcsItem.s_st_yzzt, stcsItem.s_st_yzdt, str_dt)
+print("			ST(%d ZT %d DT)		%s" % (stcsItem.s_st_yzzt, stcsItem.s_st_yzdt, str_dt))
 
 #print "			ST(%d ZT %d DT)		DTKP:%d YZDT:%d DTDK:%d" % (stcsItem.s_st_yzzt, stcsItem.s_st_yzdt, stcsItem.s_open_dt, stcsItem.s_yzdt,stcsItem.s_open_dt_dk)
 
 dtft_qiang = filter_dtft(stcsItem.lst_dtft, -3)
-print "%4d-ZT		%4d-DT		%d-X %d--(%d+%d) %s" % (stcsItem.s_zt,stcsItem.s_dt,stcsItem.s_new,stcsItem.s_yzzt, cx_yz, non_cx_yz, str_opn)
-print "%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_zthl,len(stcsItem.lst_kd),stcsItem.s_dtft,dtft_qiang,stcsItem.s_zt_o_gt_c,','.join(stcsItem.lst_kd))
-print "%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_open_sz, stcsItem.s_open_dz, stcsItem.s_open_pp, stcsItem.s_open_xd, stcsItem.s_open_dd)
-print "%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_close_sz, stcsItem.s_close_dz, stcsItem.s_close_pp, stcsItem.s_close_xd, stcsItem.s_close_dd)
-print "4%%:%4d	%4d" %(stcsItem.s_high_zf,stcsItem.s_low_df)
+print("%4d-ZT		%4d-DT		%d-X %d--(%d+%d) %s" % (stcsItem.s_zt,stcsItem.s_dt,stcsItem.s_new,stcsItem.s_yzzt, cx_yz, non_cx_yz, str_opn))
+print("%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_zthl,len(stcsItem.lst_kd),stcsItem.s_dtft,dtft_qiang,stcsItem.s_zt_o_gt_c,','.join(stcsItem.lst_kd)))
+print("%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_open_sz, stcsItem.s_open_dz, stcsItem.s_open_pp, stcsItem.s_open_xd, stcsItem.s_open_dd))
+print("%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_close_sz, stcsItem.s_close_dz, stcsItem.s_close_pp, stcsItem.s_close_xd, stcsItem.s_close_dd))
+print("4%%:%4d	%4d" %(stcsItem.s_high_zf,stcsItem.s_low_df))
 
 str = ''
 list = today_open
 if len(list)>0:
-	print "CXKB:"
+	print("CXKB:")
 	for i in range(0, len(list)):
 		itm_lst = list[i]
 		if itm_lst[2]>9.9:
@@ -273,41 +274,41 @@ if len(list)>0:
 		else:
 			str1 = "%s(%d, %.2f%%), " % (itm_lst[1], itm_lst[4],itm_lst[2])
 		str += str1
-	print str
+	print(str)
 else:
-	print "CXKB:====="
-print ''
+	print("CXKB:=====")
+print('')
 
 str = ''
 list = stcsItem.lst_nb
 if len(list)>0:
-	print "NB:"
+	print("NB:")
 	for i in range(0, len(list)):
 		itm_lst = list[i]
 		str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
 		str += str1
-	print str
+	print(str)
 
 str = ''
 list = stcsItem.lst_jc
 if len(list)>0:
-	print "JC:"
+	print("JC:")
 	for i in range(0, len(list)):
 		itm_lst = list[i]
 		str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
 		str += str1
-	print str
+	print(str)
 
 if param_config["NoDetail"]==0:
 	non_cx = len(stcsItem.lst_non_yzcx_yzzt)+len(stcsItem.lst_non_yzcx_zt)
-	#YZ: %d=%d(%d)+%d 4Ïî
-	#%d: ×Ü¹²YZZTµÄitem£¬ÅÅ³ýµÚÒ»Ìì¹ÒÅÆN
-	#%d: »¹Ã»ÓÐ¿ª°åµÄCX
-	#%d: »¹Ã»ÓÐ¿ª°åµÄCXºÍµÚÒ»Ìì¹ÒÅÆµÄ×ÜºÍ
-	#%d: ÒÑ¾­¿ª°åµÄËùÓÐitem£¬²»ÏÞÓÚCX
+	#YZ: %d=%d(%d)+%d 4ï¿½ï¿½
+	#%d: ï¿½Ü¹ï¿½YZZTï¿½ï¿½itemï¿½ï¿½ï¿½Å³ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½N
+	#%d: ï¿½ï¿½Ã»ï¿½Ð¿ï¿½ï¿½ï¿½ï¿½CX
+	#%d: ï¿½ï¿½Ã»ï¿½Ð¿ï¿½ï¿½ï¿½ï¿½CXï¿½Íµï¿½Ò»ï¿½ï¿½ï¿½ï¿½Æµï¿½ï¿½Üºï¿½
+	#%d: ï¿½Ñ¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½itemï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½CX
 	tol_str = "Total( %d = %d + %d	YZ: %d=%d(%d)+%d   %d CXZT,%d CXDT ):"
-	print tol_str%( stcsItem.s_zt, stcsItem.s_zt-non_cx, non_cx, stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt)
-	print "id %6s %-12s	%-10s %-9s %-8s %-8s %-8s %-8s" % ("code","name","change","price","opn_p","hgh_p","low_p","z_d")
+	print(tol_str%( stcsItem.s_zt, stcsItem.s_zt-non_cx, non_cx, stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt))
+	print("id %6s %-12s	%-10s %-9s %-8s %-8s %-8s %-8s" % ("code","name","change","price","opn_p","hgh_p","low_p","z_d"))
 
 	fmt1 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
 	fmt2 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s"
@@ -321,7 +322,7 @@ if param_config["NoDetail"]==0:
 	show_zt_info(stcsItem.lst_non_yzcx_zthl, "ZTHL", fmt3, outstr, param_config)
 
 	fmt0 = "Total DT (%d)		DTFT (%d)==(%d)================================="
-	print fmt0 %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft))
+	print(fmt0 %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft)))
 	show_dt_info(stcsItem.lst_yzdt, "YZDT", fmt1, param_config)
 	show_dt_info(stcsItem.lst_dt, "DT", fmt2, param_config)
 	show_dt_info(stcsItem.lst_dtft, "DTFT", fmt3, param_config)
@@ -344,4 +345,4 @@ if param_config["NoLog"]==0:
 	tmp_file = path + "b_rt.txt"
 	shutil.copy(flname, tmp_file)
 endTm = datetime.datetime.now()
-print "END ", (endTm-beginTm)
+print("END ", (endTm-beginTm))

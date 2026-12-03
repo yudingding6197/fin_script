@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
 
+from __future__ import print_function
 import sys
 import re
 import datetime
@@ -62,7 +63,7 @@ if __name__ == '__main__':
 	for i in range(len(zdarr)):
 		if len(zdarr[i])<=0:
 			continue
-		print arr[i]
+		print(arr[i])
 		codeArray = []
 		for j in range(len(zdarr[i])):
 			code = zdarr[i][j][0]
@@ -70,4 +71,4 @@ if __name__ == '__main__':
 			list_stock_news(code, curdate, None)
 		#print codeArray
 		#list_stock_news_sum	(codeArray, curdate, None )
-		print ''
+		print('')

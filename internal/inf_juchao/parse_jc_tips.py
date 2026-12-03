@@ -1,7 +1,8 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 
-#±£´æÃ¿ÈÕµÄ½»Ò×ĞÅÏ¢
+#ä¿å­˜æ¯æ—¥çš„äº¤æ˜“ä¿¡æ¯
 import sys
 import re
 import os
@@ -16,11 +17,11 @@ from internal.global_var import g_szcd
 
 JUCHAO_PRE_FD = "../data/entry/juchao/"
 
-#¶ÁÈ¡Í£¸´ÅÆ¡¢·Öºì¡¢ĞÂ¹É
+#è¯»å–åœå¤ç‰Œã€åˆ†çº¢ã€æ–°è‚¡
 def read_tfp_fh_in_tips(dt, jc_dict):
 	year = dt[:4]
 	jcLoc = JUCHAO_PRE_FD + year + '/jc' + dt + ".txt"
-	jcFile = open(jcLoc, 'r')
+	jcFile = open(jcLoc, 'r', encoding='utf-8')
 	jcJson = json.load(jcFile)
 	jcFile.close()
 
@@ -31,7 +32,7 @@ def read_tfp_fh_in_tips(dt, jc_dict):
 	jc_dict['fenhong'] = []
 	for item in jcJson:
 		#print item['tradingTipsName']
-		if item['tradingTipsName'] == u'Í£ÅÆÈÕ':
+		if item['tradingTipsName'] == u'åœç‰Œæ—¥':
 			list = []
 			for dict in item['tbTrade0112s']:
 				code = dict['obSeccode0110']
@@ -40,7 +41,7 @@ def read_tfp_fh_in_tips(dt, jc_dict):
 					list.append(dict['obSeccode0110'])
 			jc_dict['tingpai'] = list
 			#print list
-		elif item['tradingTipsName']==u'¸´ÅÆÈÕ':
+		elif item['tradingTipsName']==u'å¤ç‰Œæ—¥':
 			list = []
 			#print item['tradingTipsName']
 			for dict in item['tbTrade0112s']:
@@ -50,7 +51,7 @@ def read_tfp_fh_in_tips(dt, jc_dict):
 					list.append(dict['obSeccode0110'])
 			jc_dict['fupai'] = list
 			#print dict['fupai']
-		elif item['tradingTipsName']==u'Ê×·¢ĞÂ¹ÉÉÏÊĞÈÕ':
+		elif item['tradingTipsName']==u'é¦–å‘æ–°è‚¡ä¸Šå¸‚æ—¥':
 			list = []
 			#print item['tradingTipsName']
 			for dict in item['tbTrade0112s']:
@@ -60,7 +61,7 @@ def read_tfp_fh_in_tips(dt, jc_dict):
 					list.append(dict['obSeccode0110'])
 			jc_dict['newmrk'] = list
 			#print dict['fupai']
-		elif item['tradingTipsName']==u'·Öºì×ªÔö³ıÈ¨³ıÏ¢ÈÕ':
+		elif item['tradingTipsName']==u'åˆ†çº¢è½¬å¢é™¤æƒé™¤æ¯æ—¥':
 			list = jc_dict['fenhong']
 			if item['tbTrade0112s'] is None:
 				continue
@@ -72,7 +73,7 @@ def read_tfp_fh_in_tips(dt, jc_dict):
 				if code not in list:
 					list.append(code)
 			jc_dict['fenhong'] = list
-		elif item['tradingTipsName']==u'·Öºì×ªÔöºìÀû·¢·ÅÈÕ':
+		elif item['tradingTipsName']==u'åˆ†çº¢è½¬å¢çº¢åˆ©å‘æ”¾æ—¥':
 			list = jc_dict['fenhong']
 			#print item['tradingTipsName']
 			if item['tbTrade0112s'] is None:
@@ -89,7 +90,7 @@ def read_tfp_fh_in_tips(dt, jc_dict):
 		'''
 	#print jc_dict
 
-#»ñÈ¡¸ö¹ÉÌí¼Ó»òÕßÈ¡ÏûST´¦ÀíÏûÏ¢
+#è·å–ä¸ªè‚¡æ·»åŠ æˆ–è€…å–æ¶ˆSTå¤„ç†æ¶ˆæ¯
 def read_st_in_daily_tips(dt, stk_list, stk_dict):
 	year = dt[:4]
 	jcLoc = JUCHAO_PRE_FD + year + "/jc" + dt + ".txt"
@@ -102,7 +103,7 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 
 	for item in dobj:
 		#print item['tradingTipsName']
-		if item['tradingTipsName']==u'È¡Ïû*´¦ÀíÈÕ':
+		if item['tradingTipsName']==u'å–æ¶ˆ*å¤„ç†æ—¥':
 			#print item['tradingTipsName']
 			for dict in item['tbTrade0112s']:
 				code = dict['obSeccode0110']
@@ -112,7 +113,7 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 					stk_dict[code] = OrderedDict()
 					stk_dict[code][dt] = dlist
 				else:
-					if dt not in stk_dict[code].iterkeys():
+					if dt not in stk_dict[code].keys():
 						dlist = ["Rem", 1, dict['obSecname0110']]
 						stk_dict[code][dt] = dlist
 					else:
@@ -120,7 +121,7 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 						stk_dict[code][dt] = dlist
 				#print dict['obSeccode0110'], dict['obSecname0110']
 			#print ""
-		elif item['tradingTipsName']==u'³·ÏúÌØ±ğ´¦ÀíÈÕ':
+		elif item['tradingTipsName']==u'æ’¤é”€ç‰¹åˆ«å¤„ç†æ—¥':
 			#print item['tradingTipsName']
 			for dict in item['tbTrade0112s']:
 				code = dict['obSeccode0110']
@@ -130,14 +131,14 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 					stk_dict[code] = OrderedDict()
 					stk_dict[code][dt] = dlist
 				else:
-					if dt not in stk_dict[code].iterkeys():
+					if dt not in stk_dict[code].keys():
 						dlist = ["Rem", 2, dict['obSecname0110']]
 						stk_dict[code][dt] = dlist
 					else:
 						dlist = ["Rem", 3, dict['obSecname0110']]
 						stk_dict[code][dt] = dlist
 			#print ""
-		elif item['tradingTipsName']==u'ÊµĞĞÍËÊĞ·çÏÕ¾¯Ê¾ÈÕ':
+		elif item['tradingTipsName']==u'å®è¡Œé€€å¸‚é£é™©è­¦ç¤ºæ—¥':
 			#print item['tradingTipsName']
 			for dict in item['tbTrade0112s']:
 				code = dict['obSeccode0110']
@@ -147,7 +148,7 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 					stk_dict[code] = OrderedDict()
 					stk_dict[code][dt] = dlist
 				else:
-					if dt not in stk_dict[code].iterkeys():
+					if dt not in stk_dict[code].keys():
 						dlist = ["Add", 1, dict['obSecname0110']]
 						stk_dict[code][dt] = dlist
 					else:
@@ -155,7 +156,7 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 						stk_dict[code][dt] = dlist
 				#print dict['obSeccode0110'], dict['obSecname0110']								
 			#print ""
-		elif item['tradingTipsName']==u'ÊµĞĞÌØ±ğ´¦ÀíÈÕ':
+		elif item['tradingTipsName']==u'å®è¡Œç‰¹åˆ«å¤„ç†æ—¥':
 			#print item['tradingTipsName']
 			for dict in item['tbTrade0112s']:
 				code = dict['obSeccode0110']
@@ -165,7 +166,7 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 					stk_dict[code] = OrderedDict()
 					stk_dict[code][dt] = dlist
 				else:
-					if dt not in stk_dict[code].iterkeys():
+					if dt not in stk_dict[code].keys():
 						dlist = ["Add", 2, dict['obSecname0110']]
 						stk_dict[code][dt] = dlist
 					else:
@@ -173,7 +174,7 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 						stk_dict[code][dt] = dlist
 				#print dict['obSeccode0110'], dict['obSecname0110']								
 			#print ""
-		elif item['tradingTipsName']==u'ÍËÊĞÕûÀíÆÚ¿ªÊ¼ÈÕ':
+		elif item['tradingTipsName']==u'é€€å¸‚æ•´ç†æœŸå¼€å§‹æ—¥':
 			#print item['tradingTipsName']
 			for dict in item['tbTrade0112s']:
 				code = dict['obSeccode0110']
@@ -184,7 +185,7 @@ def read_st_in_daily_tips(dt, stk_list, stk_dict):
 					stk_dict[code] = OrderedDict()
 					stk_dict[code][dt] = dlist
 				else:
-					if dt not in stk_dict[code].iterkeys():
+					if dt not in stk_dict[code].keys():
 						dlist = ["TuS", 2, dict['obSecname0110']]
 						stk_dict[code][dt] = dlist
 					else:

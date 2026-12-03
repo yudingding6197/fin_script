@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import os
 import sys
 import datetime
@@ -91,7 +92,7 @@ def read_preday_json(days, cur_day):
 	except:
 		#处理异常：有文件，内容非json格式
 		fl.close()
-		print "Error: fail to load trade json object"
+		print("Error: fail to load trade json object")
 		get_index_history_byNetease_js(location, g_filenm)
 		fl = open(location, 'r')
 		data = json.load(fl)
@@ -162,7 +163,7 @@ def read_preday_json2(days, cur_day):
 	except:
 		#处理异常：有文件，内容非json格式
 		fl.close()
-		print "Error: fail to load trade json object"
+		print("Error: fail to load trade json object")
 		get_index_history_byNetease_js2(location, g_filenm)
 		fl = open(location, 'r')
 		info = json.load(fl)
@@ -325,7 +326,7 @@ def release_trade_list():
 
 def calcu_back_date(days, base_date):
 	if len(g_trade_list)==0:
-		print "Not initial date DB"
+		print("Not initial date DB")
 		return ""
 
 	index = 0
@@ -350,7 +351,7 @@ def calcu_back_date(days, base_date):
 def calcu_pre_date(days, base_date):
 	trdLen = len(g_trade_list)
 	if trdLen==0:
-		print "Not initial date DB"
+		print("Not initial date DB")
 		return ""
 
 	index = 0
@@ -394,7 +395,7 @@ def read_preday_QQ_json(days, cur_day):
 	except:
 		#处理异常：有文件，内容非json格式
 		fl.close()
-		print "Error: fail to load trade json object"
+		print("Error: fail to load trade json object")
 		get_tecent_kline_day(location, g_filenm_qq)
 		fl = open(location, 'r')
 		info = json.load(fl)
@@ -473,15 +474,15 @@ def sync163FromQQ():
 #	formatRand()
 if __name__ == "__main__":
 	trade_date = get_lastday()
-	print "trd_dt", trade_date
+	print("trd_dt", trade_date)
 	#preDay = read_preday_QQ_json(1,trade_date)
 	#print "PPPP", preDay
 	#exit(0)
 	init_trade_list()
 	dt = '2020-06-24'
-	print calcu_back_date(2, trade_date)
+	print(calcu_back_date(2, trade_date))
 	#dt = calcu_pre_date(3, dt)
-	print dt
+	print(dt)
 	release_trade_list()
 
 	pass

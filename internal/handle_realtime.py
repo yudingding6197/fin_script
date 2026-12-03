@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -9,7 +10,36 @@ import datetime
 import platform
 import shutil
 import getopt
-import urllib2,time
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
+import time
 import datetime
 import threading
 
@@ -22,6 +52,7 @@ from internal.url_sina.fetch_sina import *
 from internal.url_sina.sina_inf import *
 from internal.url_163.service_163 import *
 from internal.price_limit import *
+from internal.limit_rules import get_limit_pct, get_limit_price, is_large_fluc_market
 #from internal.global_var import *
 
 STK_ZT = 1<<0
@@ -42,7 +73,7 @@ desc_willon=u"待上市"
 
 def handle_large_fluctuate(code, name, stcsItem, fluc_rate, pre5_date, market_date, price, zt_price, dt_price):
 	#print code, pre5_date, round(fluc_rate,2)
-	if code[:3] in G_LARGE_FLUC:
+	if is_large_fluc_market(code, name, market_date):
 		mkDt = datetime.datetime.strptime(market_date, '%Y-%m-%d').date()
 		pre5Dt = datetime.datetime.strptime(pre5_date, '%Y-%m-%d').date()
 		if (mkDt-pre5Dt).days>0:
@@ -101,11 +132,9 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 		high1 = round(float(props[11]),2)
 		low1 = round(float(props[12]),2)
 	except:
-		print(("%s %s,'%s','%s'"%(code, name, props[11], props[12])).encode('gbk'))
+		print("%s %s,'%s','%s'"%(code, name, props[11], props[12]))
 		for prop in props:
-			if isinstance(prop, unicode):
-				prop = prop.encode("gbk")
-			print prop
+			print(prop)
 		#debug,force error and quit APP
 		aa = float("---")
 	'''
@@ -121,13 +150,12 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 	#print(code, name, price, high, low, open, pre_close, volume)
 	market_date = props[len(props)-1]
 
-	#排除当天没有交易
+	#排除当天没有 pre_close（停牌且无昨收数据等极端情况）
 	if pre_close==0:
-		print "PRE_CLOSE Not exist!!!", code, name
 		return -1
 
-	if high==0 or low==0:
-		print("code", code, high, low)
+	#排除当天没有交易（竞价阶段未开盘时 high/low/price 可能都是 0）
+	if high==0 or low==0 or price==0:
 		return -1
 
 	b_ST = 0
@@ -136,7 +164,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 	b_DT_P = 0
 	if name.find("ST")>=0 or name[0:1]=="S":
 		#CYB ST保持 20% ZDF
-		if code[:3] in G_LARGE_FLUC:
+		if is_large_fluc_market(code, name, trade_date):
 			b_C_ST = 1
 		else:
 			b_ST = 1
@@ -151,27 +179,13 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 	high_zf_percent = spc_round2(h_percent,2)
 	low_df_percent = spc_round2(l_percent,2)
 
-	#获取ZT
-	if b_ST==1:
-		zt_price1 = pre_close * 1.1
-		dt_price1 = pre_close * 0.9
-	elif code[:3] in G_LARGE_FLUC:
-		mkDt = datetime.datetime.strptime(market_date, '%Y-%m-%d').date()
-		pre5Dt = datetime.datetime.strptime(pre5_date, '%Y-%m-%d').date()
-		#前5天没有涨跌停限制
-		if (mkDt-pre5Dt).days>0:
-			zt_price1 = pre_close * 100
-			dt_price1 = 0.01
-		else:
-			zt_price1 = pre_close * 1.2
-			dt_price1 = pre_close * 0.8
-	else:
-		zt_price1 = pre_close * 1.1
-		dt_price1 = pre_close * 0.9
-	zt_price = spc_round2(zt_price1,2)
-	dt_price = spc_round2(dt_price1,2)
+	#获取ZT - 从配置读取涨跌停百分比
+	zt_pct, dt_pct, market = get_limit_pct(code, name, trade_date)
+	zt_price, dt_price = get_limit_price(pre_close, zt_pct, dt_pct)
 	#print name, pre_close, zt_price, dt_price
-	if (h_percent-l_percent)>15.0:
+
+	#大波动判定阈值 = zt_pct + 5（留 buffer）
+	if (h_percent-l_percent) > max(15.0, zt_pct + 5.0):
 		handle_large_fluctuate(code, name, stcsItem, h_percent-l_percent, pre5_date, market_date, price, zt_price, dt_price)
 
 	bGetDays = 0
@@ -187,7 +201,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 				stcsItem.s_st_yzzt += 1
 				status |= STK_ST_YZZT
 			elif b_ST==0 and high==zt_price:
-				if code[:3] in G_LARGE_FLUC:
+				if is_large_fluc_market(code, name, trade_date):
 					stcsItem.s_large_yzzt += 1
 					stcsItem.s_large_zt += 1
 					stcsItem.s_large_open_zt += 1
@@ -235,7 +249,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 				stcsItem.s_st_yzdt += 1
 				status |= STK_ST_YZDT
 			elif b_ST==0 and low==dt_price:
-				if code[:3] in G_LARGE_FLUC:
+				if is_large_fluc_market(code, name, trade_date):
 					stcsItem.s_large_yzdt += 1
 					stcsItem.s_large_dt += 1
 					stcsItem.s_large_open_dt += 1
@@ -324,7 +338,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 					else:
 						count += 1
 						verify_one_year_cx(market_date, pre300_date, 1, stk_list)
-					if code[:3] in G_LARGE_FLUC:
+					if is_large_fluc_market(code, name, trade_date):
 						#仅仅计算最后还是ZT的item
 						#zt_time_analyze(chuban, stcsItem)
 						#print "ZT ", code, name.encode('gbk'), change_percent, zt_price, price
@@ -370,7 +384,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 						count = get_zf_days(code, 1, trade_date, 0, stk_list)
 					else:
 						verify_one_year_cx(market_date, pre300_date, 1, stk_list)
-					if code[:3] in G_LARGE_FLUC:
+					if is_large_fluc_market(code, name, trade_date):
 						#print "ZTHL ", code, name.encode('gbk'), change_percent, zt_price, price
 						stcsItem.s_large_zthl += 1
 						if open==zt_price:
@@ -411,7 +425,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 				openban = tmArr[1]
 				dt_st = ''
 				if open==dt_price:
-					if code[:3] in G_LARGE_FLUC:
+					if is_large_fluc_market(code, name, trade_date):
 						stcsItem.s_large_open_dt += 1
 						status |= STK_OPEN_DT
 						if price!=dt_price:
@@ -425,7 +439,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 				bGetDays, count=checkZDTInfo(code, name, fpFlag, 1, preStat)
 				'''
 				if fpFlag==1:
-					print "FuPai DT or DTFT", code, name
+					print("FuPai DT or DTFT", code, name)
 					bGetDays = 1
 				elif TS_FLAG==1:
 					if name[:2]==u'退市':
@@ -447,7 +461,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 						count += 1
 						verify_one_year_cx(market_date, pre300_date, 2, stk_list)
 						
-					if code[:3] in G_LARGE_FLUC:
+					if is_large_fluc_market(code, name, trade_date):
 						#print "DT ", code, name, change_percent, zt_price, price
 						stcsItem.s_large_dt += 1
 						status |= STK_DT
@@ -476,7 +490,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 						count = get_zf_days(code, 2, trade_date, 0, stk_list)
 					else:
 						verify_one_year_cx(market_date, pre300_date, 2, stk_list)
-					if code[:3] in G_LARGE_FLUC:
+					if is_large_fluc_market(code, name, trade_date):
 						#print "DTFT ", code, name, change_percent, zt_price, price
 						stcsItem.s_large_dtft += 1
 						status |= STK_DTFT
@@ -529,7 +543,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 	#通过前5交易日、个股上市日期对比，判断是否是新股或者C字开头
 	zf_range = high_zf_percent-low_df_percent
 	cxFlag = 0
-	if code[:3] in G_LARGE_FLUC:
+	if is_large_fluc_market(code, name, trade_date):
 		if zf_range>=25.0:
 			mktDt = datetime.datetime.strptime(market_date, '%Y-%m-%d').date()
 			pre5Dt = datetime.datetime.strptime(pre5_date, '%Y-%m-%d').date()
@@ -571,7 +585,7 @@ def check_CX_open_ban(non_kb_list, code, name, props, stcsItem, trade_date, pre3
 	#KCB CYB不限涨跌幅，所以是开板，但是注册制之后，不存在YZZT的个股了
 	#ZHUCEZHI
 	return 1
-	if code[:3] in G_LARGE_FLUC:
+	if is_large_fluc_market(code, name, trade_date):
 		return 1
 	if len(props)!=itemLen:
 		print("Stock item length not ", itemLen, code, name)
@@ -633,7 +647,7 @@ def check_CX_open_ban(non_kb_list, code, name, props, stcsItem, trade_date, pre3
 						yzzt_day -= 1
 				chg_perc = round((price-preClose)*100/preClose,2)
 				open_list = [code, name, chg_perc, price, yzzt_day]
-				print "kbbb", bAppend, code, high, low,price,zt_price
+				print("kbbb", bAppend, code, high, low,price,zt_price)
 				if bAppend == 1:
 					today_open.append(open_list)
 			else:
@@ -649,7 +663,7 @@ def check_CX_open_ban(non_kb_list, code, name, props, stcsItem, trade_date, pre3
 			#print code, name.encode('gbk'), item['sl'],yzb_days,listing_date
 			kb_date = calcu_back_date(yzb_days, listing_date)
 			if kb_date!="" and kb_date==trade_date:
-				print "handle KB",code,item['kb'],item['sl'],yzb_days,kb_date
+				print("handle KB",code,item['kb'],item['sl'],yzb_days,kb_date)
 				preClose = float(props[9])
 				price = float(props[3])
 				chg_perc = round((price-preClose)*100/preClose,2)
@@ -677,7 +691,7 @@ def check_new_market(new_stock_list, code, name, props, stcsItem, trade_day, tod
 	market_date = props[itemLen-1]
 	if market_date!=trade_day:
 		return 0
-	if code[:3] in G_LARGE_FLUC:
+	if is_large_fluc_market(code, name, trade_date):
 		return 1
 
 	#print(props)
@@ -698,7 +712,7 @@ def check_new_market(new_stock_list, code, name, props, stcsItem, trade_day, tod
 		#不进行分析首日重新上来
 		if market_date==trade_day:
 			message = "Check the item: %s %s"%(code, name)
-			print( message.encode("gbk") )
+			print(message)
 			return 0
 	return 1
 
@@ -762,7 +776,7 @@ def qry_loop(index, qryArgs, trade_date, qLock):
 			zdt_price = item[1][12]
 			type = 1
 		else:
-			print "Invalid type", desc
+			print("Invalid type", desc)
 			break
 		get_zdt_time(code, trade_date, zdt_price, type, tmArr)
 
@@ -893,7 +907,7 @@ def collect_all_stock_data(st_dict, today_open, stcsItem, preStat, trade_date, d
 		#		print "DBG_SK,",i,item[i]
 
 		#TODO: KeChuanBan KCB
-		#if code[:3] in G_LARGE_FLUC:
+		#if is_large_fluc_market(code, name, trade_date):
 		#	continue
 		#排除退市的个股
 		if name[:2]==u'退市' or name[-1:]==u'退':

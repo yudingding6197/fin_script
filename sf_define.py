@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -19,7 +20,7 @@ def list_realtime_info(basic, codeArray):
 	#c = df[['name','price','bid','ask','volume','amount','time']]
 	#name    open pre_close   price    high     low     bid     ask     volume 
 	#amount   ...      a2_p  a3_v    a3_p  a4_v    a4_p  a5_v    a5_p  date      time    code
-	print ''
+	print('')
 	for index,row in df.iterrows():
 		stname = row['name']
 		stlen=len(stname.encode('gbk'))
@@ -56,10 +57,10 @@ def list_realtime_info(basic, codeArray):
 
 		if basic is None:
 			str_fmt = "%6s %s %8s(%6s%%)    %8s(%6s) %8s(%6s)"
-			print str_fmt%(codeArray[index], stname, price, change, low, change_l, high, change_h)
+			print(str_fmt%(codeArray[index], stname, price, change, low, change_l, high, change_h))
 		else:
 			str_fmt = "%6s %s %8s(%6s%%) (%4.02f%%)     %8s(%6s) %8s(%6s)"
-			print str_fmt%(codeArray[index], stname, price, change, turnover_rt, low, change_l, high, change_h)
+			print(str_fmt%(codeArray[index], stname, price, change, turnover_rt, low, change_l, high, change_h))
 	return
 	
 #Main
@@ -73,7 +74,7 @@ for option, value in optlist:
 	elif option in ["-e","--exclude"]:
 		exclude = 1
 	elif option in ["-?","--???"]:
-		print "Usage:", os.path.basename(sys.argv[0]), " [-f filename]"
+		print("Usage:", os.path.basename(sys.argv[0]), " [-f filename]")
 		exit()
 
 stockCode = []
@@ -81,10 +82,10 @@ today = datetime.date.today()
 curdate = '%04d-%02d-%02d' %(today.year, today.month, today.day)
 #print curdate
 
-#ËµÃ÷show_flag
-#0£º²»»ñµÃÃ¿Ò»Ö»µÄÁ÷Í¨ÅÌ£¬²»»á¼ÆËã»»ÊÖÂÊ
-#1£º»ñµÃÃ¿Ò»Ö»µÄÁ÷Í¨ÅÌ£¬²¢ÇÒ¼ÆËã»»ÊÖÂÊ
-#2£ºÏÔÊ¾Ã¿Ò»Ö»×îÐÂµÄÐÂÎÅ£¬µ±ÌìµÄÐÂÎÅÈ«²¿ÏÔÊ¾£¬µ±ÌìÃ»ÓÐÖ»ÏÔÊ¾Ò»Ìõnews
+#Ëµï¿½ï¿½show_flag
+#0ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã¿Ò»Ö»ï¿½ï¿½ï¿½ï¿½Í¨ï¿½Ì£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ã»»ï¿½ï¿½ï¿½ï¿½
+#1ï¿½ï¿½ï¿½ï¿½ï¿½Ã¿Ò»Ö»ï¿½ï¿½ï¿½ï¿½Í¨ï¿½Ì£ï¿½ï¿½ï¿½ï¿½Ò¼ï¿½ï¿½ã»»ï¿½ï¿½ï¿½ï¿½
+#2ï¿½ï¿½ï¿½ï¿½Ê¾Ã¿Ò»Ö»ï¿½ï¿½ï¿½Âµï¿½ï¿½ï¿½ï¿½Å£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È«ï¿½ï¿½ï¿½ï¿½Ê¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½ï¿½Ö»ï¿½ï¿½Ê¾Ò»ï¿½ï¿½news
 pindex = len(sys.argv)
 show_flag = 0
 if pindex==2:
@@ -94,7 +95,7 @@ if pindex==2:
 		show_flag=2
 
 if not os.path.isfile(data_path):
-	print "No file:",data_path
+	print("No file:",data_path)
 	exit(0)
 
 file = open(data_path, 'r')
@@ -144,12 +145,12 @@ if exclude==0:
 	stock_array = []
 	getSelfDefStock(stock_array)
 	if len(stock_array)==0:
-		print "Fail to get self defined from DFCF"
+		print("Fail to get self defined from DFCF")
 		exit()
 	stockCode = []
 	for i in  stock_array:
 		stockCode.append(i[:6])
 	if len(stockCode)==0:
-		print ("No self defined item")
+		print(("No self defined item"))
 		exit(0)
 	list_realtime_info(None, stockCode)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -9,7 +10,36 @@ import datetime
 import platform
 import shutil
 import getopt
-import urllib2,time
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
+import time
 import datetime
 import threading
 import random
@@ -57,7 +87,7 @@ def get_price_list(code, price_dict, src='163'):
 def check_YZ_not_kb(non_kaiban_list, code):
 	for item in non_kaiban_list:
 		if code==item['securitycode']:
-			print "TODO:Need check"
+			print("TODO:Need check")
 			#print item['securitycode'],item['securityshortname']
 			return 1
 	return 0
@@ -164,11 +194,11 @@ def query_stk_dfcf(index, qryArgs, pageNum, qLock, st, sr, ps):
 	debug = 0
 	if debug==1:
 		qLock.acquire()
-		print index, pageNum, pageStr, pageEnd
+		print(index, pageNum, pageStr, pageEnd)
 		qLock.release()
 
 	curpage = pageStr
-	for curpage in range(pageStr, pageEnd+1):
+	for curpage in range(int(pageStr), int(pageEnd)+1):
 		if URL_TYPE==1:
 			bnext = get_each_page_data1(qryArgs, curpage, st, sr, ps)
 		elif URL_TYPE==2:
@@ -241,11 +271,11 @@ def query_stk_sina(index, qryArgs, pageStr, pageEnd, numPerPage, sortVal, upDown
 	debug = 0
 	if debug==1:
 		qLock.acquire()
-		print index, pageNum, pageStr, pageEnd
+		print(index, pageNum, pageStr, pageEnd)
 		qLock.release()
 
 	curpage = pageStr
-	for curpage in range(pageStr, pageEnd+1):
+	for curpage in range(int(pageStr), int(pageEnd)+1):
 		time.sleep(random.uniform(2.0, 3.5))
 		bnext, dicJson = fetch_each_page_data_bySina(curpage, numPerPage, sortVal, upDown)
 		if bnext==0:
@@ -322,5 +352,5 @@ def get_all_stock_data_list(new_st_list, src='sina'):
 	return
 
 if __name__=="__main__":
-	print "Realtime Common Interface"
+	print("Realtime Common Interface")
 	

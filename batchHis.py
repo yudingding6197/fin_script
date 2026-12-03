@@ -1,17 +1,18 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
 import sys
 import re
 import os
 import datetime
 import urllib
+from internal._py2shims import *
 import urllib2
 from openpyxl import Workbook
 from openpyxl.reader.excel import load_workbook
 from internal.common import *
 from internal.ts_common import *
 
-#Èç¹ûÐèÒª¼ÇÂ¼µ½csvÎÄ¼þÖÐ£¬ÐÞ¸Äaddcsv=1
+#ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½Â¼ï¿½ï¿½csvï¿½Ä¼ï¿½ï¿½Ð£ï¿½ï¿½Þ¸ï¿½addcsv=1
 addcsv = 0
 prepath = "../data/"
 url = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradehistory.php"
@@ -20,7 +21,7 @@ xmlfile = "internal/array.xml"
 
 pindex = len(sys.argv)
 if pindex<4:
-	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ´úÂë ¿ªÊ¼Ê±¼ä<YYYYMMDD or MMDD> ½áÊøÊ±¼ä<YYYYMMDD or MMDD> Ç¿ÖÆÌæ»»<0 or 1> [arr=[number, number...]]\n")
+	sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ê¼Ê±ï¿½ï¿½<YYYYMMDD or MMDD> ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½<YYYYMMDD or MMDD> Ç¿ï¿½ï¿½ï¿½æ»»<0 or 1> [arr=[number, number...]]\n")
 	exit(1);
 
 code = sys.argv[1]
@@ -45,15 +46,15 @@ eddate = sys.argv[3]
 if cmp(eddate, '.')==0:
 	eddate = '%04d-%02d-%02d' %(today.year, today.month, today.day)
 	edate = datetime.datetime.strptime(eddate, '%Y-%m-%d').date()
-	#Èç¹ûÊÇµ±ÈÕµÄÊý¾ÝÍ¨¹ýhistoryÁ´½ÓÄ¿Ç°²»ÄÜµÃµ½£¬ËùÒÔÔÝÊ±µÃµ½Ç°Ò»ÌìµÄÊý¾Ý
-	#½ñÈÕÊý¾ÝÍ¨¹ýgetToday»ñÈ¡
+	#ï¿½ï¿½ï¿½ï¿½Çµï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½historyï¿½ï¿½ï¿½ï¿½Ä¿Ç°ï¿½ï¿½ï¿½ÜµÃµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½Ãµï¿½Ç°Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+	#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½getTodayï¿½ï¿½È¡
 	edate = edate - delta1
 else:
 	ret,eddate = parseDate(eddate, today)
 	if ret==-1:
 		exit(1)
 	edate = datetime.datetime.strptime(eddate, '%Y-%m-%d').date()
-print "Ready fetch", sdate, edate
+print("Ready fetch", sdate, edate)
 
 replace=0
 if pindex>=5:
@@ -73,7 +74,7 @@ delta = edate - curdate
 while (delta.days>=0):
 	dltoday = curdate - today
 	if (dltoday.days>0):
-		print "µ±Ç°ÈÕÆÚ(" +curdate.strftime("%Y-%m-%d")+ ")³¬¹ýµ±ÌìÈÕÆÚÁË£¡"
+		print("ï¿½ï¿½Ç°ï¿½ï¿½ï¿½ï¿½(" +curdate.strftime("%Y-%m-%d")+ ")ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë£ï¿½")
 		break
 	qdate = curdate.strftime("%Y-%m-%d")
 	ts_handle_data(addcsv, prepath, 1, url, code, qdate, replace, sarr)
@@ -85,5 +86,5 @@ if cmp(sys.argv[3], '.')==0:
 	if (t.hour>=15 and t.minute>0):
 		qdate = '%04d-%02d-%02d' %(today.year, today.month, today.day)
 		ts_handle_data(addcsv, prepath, 2, urlToday, code, qdate, replace, sarr)
-		print ""
-print "Batch History Done"
+		print("")
+print("Batch History Done")

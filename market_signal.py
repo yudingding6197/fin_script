@@ -66,7 +66,7 @@ def load_config():
                 defaults[k].update(cfg[k])
         return defaults
     except Exception as e:
-        print "[WARN] 配置加载失败, 用默认值: %s" % e
+        print("[WARN] 配置加载失败, 用默认值: %s" % e)
         return defaults
 
 
@@ -607,7 +607,7 @@ def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], "d:a", ["date=", "all"])
     except getopt.GetoptError:
-        print __doc__
+        print(__doc__)
         return
 
     target_date = None
@@ -618,18 +618,18 @@ def main():
         elif opt in ("-a", "--all"):
             do_backtest = True
 
-    print "正在解析数据... (配置: signal_config.json)"
+    print("正在解析数据... (配置: signal_config.json)")
     df = build_dataframe()
-    print "共 %d 个交易日, 区间 %s ~ %s" % (
-        len(df), df.iloc[0]["date"].strftime("%Y-%m-%d"), df.iloc[-1]["date"].strftime("%Y-%m-%d"))
+    print("共 %d 个交易日, 区间 %s ~ %s" % (
+        len(df), df.iloc[0]["date"].strftime("%Y-%m-%d"), df.iloc[-1]["date"].strftime("%Y-%m-%d")))
 
     if do_backtest:
         report = report_backtest(df)
         out_path = os.path.join(OUT_DIR, "signal_backtest.txt")
         with codecs.open(out_path, "w", "utf-8") as f:
             f.write(report)
-        print "回测报告已保存: %s" % out_path
-        print "\n" + report[:2000]
+        print("回测报告已保存: %s" % out_path)
+        print("\n" + report[:2000])
         return
 
     if target_date:
@@ -645,8 +645,8 @@ def main():
     out_path = os.path.join(OUT_DIR, "signal_%s.txt" % date_str)
     with codecs.open(out_path, "w", "utf-8") as f:
         f.write(report)
-    print "\n" + report
-    print "\n报告已保存: %s" % out_path
+    print("\n" + report)
+    print("\n报告已保存: %s" % out_path)
 
 
 if __name__ == "__main__":

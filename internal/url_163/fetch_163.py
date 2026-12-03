@@ -1,8 +1,37 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import json
-import urllib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 import zlib
 import time
 
@@ -30,15 +59,16 @@ def get_163_lastday():
 			LOOP_COUNT += 1
 			time.sleep(0.5)
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 		else:
 			break
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	pre = '_ntes_quote_callback'
 	cnt = content[len(pre)+1:-2]
 	js163 = json.loads(cnt)
@@ -51,7 +81,7 @@ def get_163_lastday():
 #获取多个STK的实时信息
 def get_163_mul_info(codeList):
 	scode = ",".join(codeList)
-	print scode
+	print(scode)
 	url = "https://api.money.126.net/data/feed/" + scode
 	LOOP_COUNT  = 0
 	#print "163 lastDay", url
@@ -63,21 +93,22 @@ def get_163_mul_info(codeList):
 			LOOP_COUNT += 1
 			time.sleep(0.5)
 			if LOOP_COUNT==2:
-				print "Error:", e
+				print("Error:", e)
 		else:
 			break
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	pre = '_ntes_quote_callback'
 	cnt = content[len(pre)+1:-2]
 	js163 = json.loads(cnt)
 	#print cnt
-	print js163[codeList[0]]
-	print js163[codeList[1]]
+	print(js163[codeList[0]])
+	print(js163[codeList[1]])
 
 if __name__ == "__main__":
 	#get_163_lastday()

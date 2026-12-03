@@ -1,10 +1,11 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
 import sys
 import re
 import os
 import string
 import urllib
+from internal._py2shims import *
 import urllib2
 import datetime
 import binascii
@@ -47,7 +48,7 @@ fl = open(filetxt, 'w')
 curdate = ''
 bLast = 0
 curdate, bLast = get_date_with_last()
-print curdate, bLast
+print(curdate, bLast)
 
 res_data = get_tingfupai_res(curdate)
 if res_data is None:
@@ -55,7 +56,7 @@ if res_data is None:
 
 totalline = get_all_fupai_data(res_data, fl, 1, curdate, stockCode, stockName)
 
-#½«ËùÓÐµÄÊý¾Ý»ã×ÜÊä³ö
+#ï¿½ï¿½ï¿½ï¿½ï¿½Ðµï¿½ï¿½ï¿½ï¿½Ý»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 fl.write("\n====================================================================================\n")
 #list_stock_rt(stockCode, curdate, fl)
 if bLast==1:
@@ -67,7 +68,7 @@ list_stock_news_sum(stockCode, curdate, fl)
 
 fl.close()
 if (totalline==0):
-	print "No Matched Record"
+	print("No Matched Record")
 	os.remove(filetxt)
 else:
 	prepath1 = prepath1 + "fupai" + curdate + "_detail.txt"

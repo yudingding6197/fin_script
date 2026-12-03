@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -83,7 +84,7 @@ def analyse_lhb_content(filename, detailFile, curDate):
 		#for j in range(len(obj)):
 		#	print j,obj[j]
 		#break
-	print curDate
+	print(curDate)
 	print("ZHANG")
 	show_lhb_info(contObj, lstZhang)
 	print("ZHENFU")
@@ -97,7 +98,7 @@ def show_hecha(ydObj, year):
 	print(year)
 	for item in ydObj:
 		value = fmt%(item['secCode'],item['secName'],item['adjunctUrl'][10:20],item['announcementTitle'])
-		print value
+		print(value)
 	
 def handle_argument():
 	optlist, args = getopt.getopt(sys.argv[1:], 's:e:c:fd:gh')

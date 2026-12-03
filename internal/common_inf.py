@@ -1,12 +1,41 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
-#±È½ÏÍ¨ÓÃ¡¢¹«¹²µÄº¯ÊıÊµÏÖ
+# -*- coding=utf-8 -*-
+from __future__ import print_function
+#æ¯”è¾ƒé€šç”¨ã€å…¬å…±çš„å‡½æ•°å®ç°
 import sys
 import re
 import os
 import string
 import datetime
-import urllib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 import zlib
 from internal.url_sina.sina_inf import *
 
@@ -30,11 +59,11 @@ def create_column(column):
 	column.extend(c4)
 	column.extend(c5)
 
-#×Ö·û´®×ª¶ş½øÖÆ
+#å­—ç¬¦ä¸²è½¬äºŒè¿›åˆ¶
 def char2bin(s):
     return ' '.join([bin(ord(c)).replace('0x', '') for c in s])
 
-#¶ş½øÖÆ×ª×Ö·û´®
+#äºŒè¿›åˆ¶è½¬å­—ç¬¦ä¸²
 def bin2char(s):
     return ''.join([chr(i) for i in [int(b, 2) for b in s.split(' ')]])
 
@@ -80,8 +109,8 @@ def list_extra_index(codeArray):
 		print("%8.2f( %3.2f)"%(f_price, round(value,2)))
 
 #https://stackoverflow.com/questions/312443/how-do-you-split-a-list-into-evenly-sized-chunks		
-#Ò»ĞĞ´úÂëÇĞÆ¬Êı×é£¬n×Ô¶¨Òå³¤¶È, python2ÍÆ¼öxragne, python3Ê¹ÓÃrange¾Í¿ÉÒÔ
-#new_l = [list[i:i + n] for i in xrange(0, len(list), n)]
+#ä¸€è¡Œä»£ç åˆ‡ç‰‡æ•°ç»„ï¼Œnè‡ªå®šä¹‰é•¿åº¦, python2æ¨èxragne, python3ä½¿ç”¨rangeå°±å¯ä»¥
+#new_l = [list[i:i + n] for i in range(0, len(list), n)]
 #print (new_l)
 def list_slice(init_list, children_list_len):
 	list_of_groups = zip(*(iter(init_list),) *children_list_len)
@@ -116,7 +145,7 @@ def handle_hq_data(stockData, rt_list):
 		dataObj = quotation.split(',')
 		for data in dataObj:
 			stkList.append(data)
-		#ÌØÊâ´¦Àí£¬»¦ÊĞÉîÊĞÊı¾İ²»Ò»ÖÂ£¬»¦ÊĞ¶àÁËÒ»¸ö','
+		#ç‰¹æ®Šå¤„ç†ï¼Œæ²ªå¸‚æ·±å¸‚æ•°æ®ä¸ä¸€è‡´ï¼Œæ²ªå¸‚å¤šäº†ä¸€ä¸ª','
 		if len(stkList)==34:
 			stkList.append('')
 		rt_list.append(stkList)
@@ -132,7 +161,7 @@ def realtime_price(stockCode, rt_list, source=0):
 			continue
 		handle_hq_data(stockData, rt_list)
 
-#¶Ô±È get_pre_trade_date(), ´ÓSINA»ñÈ¡µÄËÙ¶È¸ü¿ì
+#å¯¹æ¯” get_pre_trade_date(), ä»SINAè·å–çš„é€Ÿåº¦æ›´å¿«
 def get_his_trade_days(tradeList, len=10, src='sn'):
 	if src=='sn':
 		code='sh000001'

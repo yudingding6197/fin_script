@@ -1,17 +1,34 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
-import urllib
-import urllib2
+try:
+    import urllib
+    if not hasattr(urllib, 'urlencode'):
+        import urllib.parse as _up
+        import urllib.error as _ue
+        urllib.urlencode = _up.urlencode
+        urllib.quote = _up.quote
+        urllib.unquote = _up.unquote
+        urllib.HTTPError = _ue.HTTPError
+except ImportError:
+    import urllib.parse as _up
+    import urllib.error as _ue
+    class _urllib_shim:
+        urlencode = staticmethod(_up.urlencode)
+        quote = staticmethod(_up.quote)
+        unquote = staticmethod(_up.unquote)
+        HTTPError = _ue.HTTPError
+    urllib = _urllib_shim()
 import datetime
 import json
 import copy
 
 from internal.url_juchao.tips_res import *
-from global_var import g_shcd
-from global_var import g_szcd
+from internal.global_var import g_shcd
+from internal.global_var import g_szcd
 
 '''
 {u'obModtime0111': 1595424980000L, 
@@ -38,22 +55,22 @@ u'obObjectId': 1001126068
 "szshSRTbTrade0111":
 	{
 	"suspensionTbTrades":[
-		{"f001d0111":1595554200000,"obSeccode0111":"002473","obSecname0111":"Ê¥À³´ï","f002d0111":1595813400000,"f004v0111":"Í£ÅÆ1Ìì","f005v0111":"ÊµĞĞÆäËû·çÏÕ¾¯Ê¾","obMemo0111":null,"obRectime0111":1595513775000,"obModtime0111":1595513775000,"obIsvalid0111":"1","obObjectId":1002380879,"f006v0111":"A¹É","f007v0111":"001001","obSeqId":6123826506,"f009v0111":"Trading Suspension for 1 Day","f010v0111":"Risk Warning","lastMtime":1595513778000,"tradeType":null},
-		{"f001d0111":1595554201000,"obSeccode0111":"300853","obSecname0111":"NÉêê»","f002d0111":1595556002000,"f004v0111":null,"f005v0111":"ÅÌÖĞÁÙÊ±Í£ÅÆ","obMemo0111":null,"obRectime0111":1595555057000,"obModtime0111":1595555057000,"obIsvalid0111":"1","obObjectId":1002792209,"f006v0111":"A¹É","f007v0111":"001001","obSeqId":6127218036,"f009v0111":null,"f010v0111":null,"lastMtime":1595555062000,"tradeType":null},
+		{"f001d0111":1595554200000,"obSeccode0111":"002473","obSecname0111":"åœ£è±è¾¾","f002d0111":1595813400000,"f004v0111":"åœç‰Œ1å¤©","f005v0111":"å®è¡Œå…¶ä»–é£é™©è­¦ç¤º","obMemo0111":null,"obRectime0111":1595513775000,"obModtime0111":1595513775000,"obIsvalid0111":"1","obObjectId":1002380879,"f006v0111":"Aè‚¡","f007v0111":"001001","obSeqId":6123826506,"f009v0111":"Trading Suspension for 1 Day","f010v0111":"Risk Warning","lastMtime":1595513778000,"tradeType":null},
+		{"f001d0111":1595554201000,"obSeccode0111":"300853","obSecname0111":"Nç”³æ˜Š","f002d0111":1595556002000,"f004v0111":null,"f005v0111":"ç›˜ä¸­ä¸´æ—¶åœç‰Œ","obMemo0111":null,"obRectime0111":1595555057000,"obModtime0111":1595555057000,"obIsvalid0111":"1","obObjectId":1002792209,"f006v0111":"Aè‚¡","f007v0111":"001001","obSeqId":6127218036,"f009v0111":null,"f010v0111":null,"lastMtime":1595555062000,"tradeType":null},
 	"resumptionTbTrades":[
 		{
 		"f001d0111":1595467800000,
 		"obSeccode0111":"000611",
-		"obSecname0111":"*STÌìÊ×",
+		"obSecname0111":"*STå¤©é¦–",
 		"f002d0111":1595554200000,
-		"f004v0111":"Í£ÅÆ1Ìì",
-		"f005v0111":"³·ÏúÍËÊĞ·çÏÕ¾¯Ê¾¹«¸æ",
+		"f004v0111":"åœç‰Œ1å¤©",
+		"f005v0111":"æ’¤é”€é€€å¸‚é£é™©è­¦ç¤ºå…¬å‘Š",
 		"obMemo0111":null,
 		"obRectime0111":1595424980000,
 		"obModtime0111":1595424980000,
 		"obIsvalid0111":"1",
 		"obObjectId":1001126068,
-		"f006v0111":"A¹É",
+		"f006v0111":"Aè‚¡",
 		"f007v0111":"001001",
 		"obSeqId":6115954884,
 		"f009v0111":"Trading Suspension for 1 Day",
@@ -71,7 +88,7 @@ def get_all_fupai_data(res_data, fl, detail, curdate, stockCode, stockName):
 	count = 0
 	ignore = 0
 	line = res_data.readline()
-	checkStr = '¸´ÅÆÈÕ'
+	checkStr = 'å¤ç‰Œæ—¥'
 	stockIdx = -1
 	while line:
 		#print line
@@ -85,7 +102,7 @@ def get_all_fupai_data(res_data, fl, detail, curdate, stockCode, stockName):
 		key = re.match(r'.+fulltext.+\'(\d+)\',\'(\d+)\'', line)
 		if key:
 			#print key.groups()
-			#¶ÁÈ¡Ã¿Ò»ĞĞ£¬Ê×ÏÈµÃµ½ST´úÂë
+			#è¯»å–æ¯ä¸€è¡Œï¼Œé¦–å…ˆå¾—åˆ°STä»£ç 
 			code = key.group(1)
 			if (len(code) == 6):
 				head3 = code[0:3]
@@ -101,20 +118,20 @@ def get_all_fupai_data(res_data, fl, detail, curdate, stockCode, stockName):
 					else:
 						ignore = 1
 			else:
-				print "Invalid code:" +code
+				print("Invalid code:" +code)
 
-			#½âÎöÍê´ËĞĞ£¬¼ÌĞøÏÂÒ»ĞĞ
+			#è§£æå®Œæ­¤è¡Œï¼Œç»§ç»­ä¸‹ä¸€è¡Œ
 			line = res_data.readline()
 			continue
 		key = re.match(r'(.+)(</a></td>)', line)
 		if key:
 			#print key.groups()
-			#ÔÙ¶ÁÈ¡´úÂë¶ÔÓ¦µÄÃû×Ö
+			#å†è¯»å–ä»£ç å¯¹åº”çš„åå­—
 			if ignore==0:
 				codename = key.group(1)
 				fl.write(codename)
 				fl.write("\n")
-				print "====",stockCode[stockIdx],codename.decode('gbk')
+				print("====",stockCode[stockIdx],codename.decode('gbk'))
 				stockName.append(codename.decode('gbk'))
 				if detail==1:
 					list_stock_news(stockCode[stockIdx], curdate, None)
@@ -152,7 +169,7 @@ def get_zdt_st(name, p_change, change_l, change_h, change_o):
 			st = 'DT'
 	return st
 
-#½«¸ÃÆ±ÊµÊ±ĞĞÇéÊä³ö£¬²»±£´æµ½ÎÄ¼ş
+#å°†è¯¥ç¥¨å®æ—¶è¡Œæƒ…è¾“å‡ºï¼Œä¸ä¿å­˜åˆ°æ–‡ä»¶
 def list_stock_rt(codeArray, curdate, file=None):
 	if len(codeArray)==0:
 		return
@@ -178,7 +195,7 @@ def list_stock_rt(codeArray, curdate, file=None):
 			change_h = '%02.02f'%( ((float(high)-pre_close_f)/pre_close_f)*100 )
 			change_o = '%02.02f'%( ((float(open)-pre_close_f)/pre_close_f)*100 )
 		st = get_zdt_st(stname, float(change), float(change_l), float(change_h), float(change_o))
-		print "%-8s	%8s(%8s,%8s,%8s)	%8s(%8s,%8s)	%8s" %(stname, change, change_o, change_h, change_l, price, high, low, st)
+		print("%-8s	%8s(%8s,%8s,%8s)	%8s(%8s,%8s)	%8s" %(stname, change, change_o, change_h, change_l, price, high, low, st))
 	return
 
 def list_fupai_trade(codeArray, nameArray, curdate, file=None):
@@ -204,7 +221,7 @@ def list_fupai_trade(codeArray, nameArray, curdate, file=None):
 		change_o = '%02.02f'%( ((float(open)-pre_close_f)/pre_close_f)*100 )
 		change = p_change
 		st = get_zdt_st(stname, float(p_change), float(change_l), float(change_h), float(change_o))
-		print "%-8s	%8s(%8s,%8s,%8s)	%8s(%8s,%8s)	%8s" %(stname, change, change_o, change_h, change_l, price, high, low, st)
+		print("%-8s	%8s(%8s,%8s,%8s)	%8s(%8s,%8s)	%8s" %(stname, change, change_o, change_h, change_l, price, high, low, st))
 	return
 
 def pickup_tingpai_item(curdate, tp_list):

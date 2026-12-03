@@ -1,12 +1,41 @@
 #!/usr/bin/env python
 # -*- coding:gbk -*-
-#以前生成数据的解析
+from __future__ import print_function
+#前莸慕
 import sys
 import re
 import os
 import string
 import datetime
-import urllib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 import zlib
 import pandas as pd
 
@@ -16,13 +45,13 @@ import pandas as pd
 def parse_stk_data(file, key_title, index, dict):
 	stockList = []
 	#upStkList = []
-	#if dict.has_key('QU'):
-	#	upStkList = dict.has_key('QU')
+	#if ('QU' in dict):
+	#	upStkList = ('QU' in dict)
 	if index<3:
-		if dict.has_key('Q'):
+		if ('Q' in dict):
 			stockList = dict['Q']
 	else:
-		if dict.has_key('R'):
+		if ('R' in dict):
 			stockList = dict['R']
 
 	line = file.readline()
@@ -92,7 +121,7 @@ def parse_realtime_data(rt_file, dict):
 
 	'''
 	for item in key_title:
-		if dict.has_key(item):
+		if (item in dict):
 			#print dict[item]
 			sn_code = []
 			for cd in dict[item]:

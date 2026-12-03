@@ -82,8 +82,8 @@ def http_req(urlall, send_headers1, tp, qdate):
 	value = json.dumps(item, ensure_ascii=False)
 
 	filename = '../data/entry/index/sz/'+fd+'/sz_'+fd+'_'+qdate+'.txt'
-	tf_fl = open(filename, 'w+')
-	tf_fl.write(value.encode('utf8'))
+	tf_fl = open(filename, 'w+', encoding='utf-8')
+	tf_fl.write(value)
 	tf_fl.close()
 
 def genRand(length):

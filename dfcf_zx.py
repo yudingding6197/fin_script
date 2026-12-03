@@ -2,6 +2,7 @@
 # -*- coding:utf8 -*-
 import sys
 import re
+from internal._py2shims import *
 import urllib2
 import json
 import zlib
@@ -28,7 +29,7 @@ def getStockObjects(command):
 		req = urllib2.Request(urlall,headers=send_headers)
 		res_data = urllib2.urlopen(req)
 	except:
-		print "Error",sys._getframe().f_code.co_name
+		print("Error",sys._getframe().f_code.co_name)
 
 	if res_data is None:
 		print ("Open URL fail",sys._getframe().f_code.co_name)
@@ -80,7 +81,7 @@ command = 'cmd='
 stock_array = []
 getSelfDefStock(stock_array)
 if len(stock_array)==0:
-	print "Fail to get self defined from DFCF"
+	print("Fail to get self defined from DFCF")
 	exit()
 self_code = ','.join(i[:6] + i[8:9] for i in stock_array)
 command += self_code
@@ -111,7 +112,7 @@ if param_config['Title']==1:
 	column = [column_name[i] for i in act_col]
 	for v in column:
 		print ("%5s"%(v.decode('utf8'))),
-	print ''
+	print('')
 
 #print 
 df = pd.DataFrame(line)
@@ -122,5 +123,5 @@ elif param_config['Price']==1:
 	df = df.sort_values([2], 0, True)
 #print  df.sort_values([3], 0, True)
 #print  df.sort_values([3], 0, False)
-print df
+print(df)
 

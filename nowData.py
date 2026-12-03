@@ -1,11 +1,12 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
 import sys
 import re
 import os
 import string
 import datetime
 import urllib
+from internal._py2shims import *
 import urllib2
 import getopt
 from openpyxl import Workbook
@@ -29,13 +30,13 @@ def currentIndexData(url, code):
 		req = urllib2.Request(urllink)
 		stockData = urllib2.urlopen(req, timeout=2).read()
 	except:
-		print "URL timeout"
+		print("URL timeout")
 	else:
 		stockObj = stockData.split(',')
 		if len(stockObj)<3:
 			return
 		idxVal = "%.02f"%(float(stockObj[1]))
-		print "%10s	%s%%(%s)" % (idxVal, stockObj[3], stockObj[2])
+		print("%10s	%s%%(%s)" % (idxVal, stockObj[3], stockObj[2]))
 	return
 
 def currentSinaData(url, code, sleepTime):
@@ -54,7 +55,7 @@ def currentSinaData(url, code, sleepTime):
 		req = urllib2.Request(urllink)
 		stockData = urllib2.urlopen(req, timeout=2).read()
 	except:
-		print "URL timeout"
+		print("URL timeout")
 	else:
 		stockObj = stockData.split(',')
 		stockLen = len(stockObj)
@@ -90,16 +91,16 @@ def currentSinaData(url, code, sleepTime):
 		index = 20
 		for i in range(0, 5):
 			sellVol.append(int(stockObj[index+i*2])/100)
-		print "---------------------"
-		print "[%s]	[%s	%s]" % (curPrice, highPrice, lowPrice)
+		print("---------------------")
+		print("[%s]	[%s	%s]" % (curPrice, highPrice, lowPrice))
 		index = 4
 		for i in range(0, 5):
-			print "%s	%8s" %(sell[index], sellVol[index])
+			print("%s	%8s" %(sell[index], sellVol[index]))
 			index -= 1
-		print "===%s (%.02f%%)" %(curPrice,zhangdiefu)
+		print("===%s (%.02f%%)" %(curPrice,zhangdiefu))
 		index = 0
 		for i in range(0, 5):
-			print "%s	%8s" %(buy[index], buyVol[index])
+			print("%s	%8s" %(buy[index], buyVol[index]))
 			index += 1
 
 		highIntP = int(float(highPrice)*1000)
@@ -109,7 +110,7 @@ def currentSinaData(url, code, sleepTime):
 		highPercent = (highIntP-lastIntP)*10000/lastIntP
 		lowPercent = (lowIntP-lastIntP)*10000/lastIntP
 
-		#¿ÉÄÜZT
+		#ï¿½ï¿½ï¿½ï¿½ZT
 		if (sellVol[0]==0 and sellVol[1]==0 and sellVol[2]==0 and sellVol[3]==0):
 			dltVol = ZT_BUY_VOL - buyVol[0]
 			if dltVol<0:
@@ -118,7 +119,7 @@ def currentSinaData(url, code, sleepTime):
 				msgstr = u'ZZ Quickly Change %d,%d'%(ZT_BUY_VOL, buyVol[0])
 				ZT_BUY_VOL = buyVol[0]
 				ctypes.windll.user32.MessageBoxW(0, msgstr, '', 0)
-		#¿ÉÄÜDT
+		#ï¿½ï¿½ï¿½ï¿½DT
 		elif (buyVol[0]==0 and buyVol[1]==0 and buyVol[2]==0 and buyVol[3]==0):
 			dltVol = DT_SELL_VOL - sellVol[0]
 			if dltVol<0:
@@ -128,16 +129,16 @@ def currentSinaData(url, code, sleepTime):
 				DT_SELL_VOL = sellVol[0]
 				ctypes.windll.user32.MessageBoxW(0, msgstr, '', 0)
 
-		#×î¸ßÕÇ·ù°Ù·Ö±ÈÆÚÍû³¬¹ý×îµÍÕÇ·ù°Ù·Ö±È 0.5%(×ªÎªÕûÊýÎ»50)
+		#ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½Ù·Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½Ù·Ö±ï¿½ 0.5%(×ªÎªï¿½ï¿½ï¿½ï¿½Î»50)
 		if (highIntP-curIntP)<15 and (highPercent-lowPercent)>50:
-			#¿ÉÄÜDT
+			#ï¿½ï¿½ï¿½ï¿½DT
 			if (buyVol[0]==0 and buyVol[1]==0 and buyVol[2]==0 and buyVol[3]==0):
 				pass
-			#¿ÉÄÜZT
+			#ï¿½ï¿½ï¿½ï¿½ZT
 			elif (sellVol[0]==0 and sellVol[1]==0 and sellVol[2]==0 and sellVol[3]==0):
 				pass
 			else:
-				print highIntP, curIntP
+				print(highIntP, curIntP)
 				if ALERT_HIGH<curIntP:
 					ALERT_HIGH = curIntP
 					ctypes.windll.user32.MessageBoxW(0, u'High! Have a rest', '', 0)
@@ -148,7 +149,7 @@ def currentSinaData(url, code, sleepTime):
 	return
 
 def handle_price(priceList):
-	#Ñ­»·µÃµ½Êý¾Ýºó£¬ÅÐ¶ÏÌõ¼þÊÇ·ñÂú×ã
+	#Ñ­ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½Ýºï¿½ï¿½Ð¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½
 	maxValue = priceList[3]
 	minValue = priceList[2]
 	curValue = priceList[1]
@@ -158,7 +159,7 @@ def handle_price(priceList):
 		#print int(curValue*100)-minValue
 		bMatched = 0
 		if (maxValue-curValue)<=deltaTg:
-			print "Increase: %.02f (%d	%d)"%(curValue0, maxValue, minValue)
+			print("Increase: %.02f (%d	%d)"%(curValue0, maxValue, minValue))
 			for j in range(0, len(alertPrice)):
 				if curValue==alertPrice[j]:
 					bMatched = 1
@@ -167,7 +168,7 @@ def handle_price(priceList):
 				alertPrice.append(curValue)
 				ctypes.windll.user32.MessageBoxW(0, u'High value', '', 0)
 		elif (curValue-minValue)<=deltaTg:
-			print "Decrease: %.02f (%d	%d)"%(curValue0, maxValue, minValue)
+			print("Decrease: %.02f (%d	%d)"%(curValue0, maxValue, minValue))
 			for j in range(0, len(alertPrice)):
 				if curValue==alertPrice[j]:
 					bMatched = 1
@@ -188,13 +189,13 @@ param_config = {
 optlist, args = getopt.getopt(sys.argv[2:], 'c:t:d:a')
 for option, value in optlist:
 	if option in ["-a","--analyze"]:
-		print 2
+		print(2)
 		param_config["Analyze"] = 1
 	elif option in ["-t","--time"]:
-		print 3
+		print(3)
 		param_config["Time"] = int(value)
 	elif option in ["-d","--delta"]:
-		print 4
+		print(4)
 		param_config["Delta"] = int(value)
 
 curdate = '2017-3-5'
@@ -231,7 +232,7 @@ if flag==0:
 		bbond = 1
 	
 if flag==0:
-	print "·Ç·¨´úÂë:" +code+ "\n"
+	print("ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½:" +code+ "\n")
 	exit(1);
 
 if param_config["Time"]!=0:
@@ -248,12 +249,12 @@ exUrl = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradedetai
 #exUrl = "http://vip.stock.finance.sina.com.cn/quotes_service/view/vMS_tradehistory.php"
 
 priceList = [0, 0, 0, 0]
-#µ±¼Û¸ñ¿ìËÙÉÏÀ­µÄÊ±ºòÌáÐÑ
+#ï¿½ï¿½ï¿½Û¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 alertPrice = []
-#µ±Á¬Ðø´óµ¥³öÏÖÊ±±¨¾¯
+#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½óµ¥³ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½
 contPrice = []
 
-#ÁÙÊ±´¦Àí·½°¸£¬¶Ô¹úÕ®Äæ»Ø¹º
+#ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô¹ï¿½Õ®ï¿½ï¿½Ø¹ï¿½
 head5 = code[0:5]
 bBigChange = (cmp(head5, "sz131")==0) or (cmp(head5, "sh204")==0)
 if bbond==1:
@@ -264,7 +265,7 @@ while True:
 	hour = now.hour
 	minute = now.minute
 
-	print "---------------------[%02d:%02d:%02d]"%(hour, minute,now.second)
+	print("---------------------[%02d:%02d:%02d]"%(hour, minute,now.second))
 	currentIndexData(url, "s_sh000001")
 	if idxCount>=2:
 		currentIndexData(url, "s_sz399001")
@@ -298,7 +299,7 @@ while True:
 			exgCount = 0
 		else:
 			exgCount += slpTime
-	print "~~~~~~~~~~~~~~~~~~~~~\n"
+	print("~~~~~~~~~~~~~~~~~~~~~\n")
 
 	if (hour<9 or hour>15 or hour==12):
 		break

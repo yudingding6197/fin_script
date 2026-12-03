@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -12,10 +13,10 @@ from decimal import Decimal
 
 today = datetime.date.today()
 
-#ËµÃ÷show_flag
-#0£º²»»ñµÃÃ¿Ò»Ö»µÄÁ÷Í¨ÅÌ£¬²»»á¼ÆËã»»ÊÖÂÊ
-#1£º»ñµÃÃ¿Ò»Ö»µÄÁ÷Í¨ÅÌ£¬²¢ÇÒ¼ÆËã»»ÊÖÂÊ
-#2£ºÏÔÊ¾Ã¿Ò»Ö»×îÐÂµÄÐÂÎÅ£¬µ±ÌìµÄÐÂÎÅÈ«²¿ÏÔÊ¾£¬µ±ÌìÃ»ÓÐÖ»ÏÔÊ¾Ò»Ìõnews
+#Ëµï¿½ï¿½show_flag
+#0ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã¿Ò»Ö»ï¿½ï¿½ï¿½ï¿½Í¨ï¿½Ì£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ã»»ï¿½ï¿½ï¿½ï¿½
+#1ï¿½ï¿½ï¿½ï¿½ï¿½Ã¿Ò»Ö»ï¿½ï¿½ï¿½ï¿½Í¨ï¿½Ì£ï¿½ï¿½ï¿½ï¿½Ò¼ï¿½ï¿½ã»»ï¿½ï¿½ï¿½ï¿½
+#2ï¿½ï¿½ï¿½ï¿½Ê¾Ã¿Ò»Ö»ï¿½ï¿½ï¿½Âµï¿½ï¿½ï¿½ï¿½Å£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È«ï¿½ï¿½ï¿½ï¿½Ê¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½ï¿½Ö»ï¿½ï¿½Ê¾Ò»ï¿½ï¿½news
 pindex = len(sys.argv)
 
 LOOP_COUNT=0
@@ -29,7 +30,7 @@ while LOOP_COUNT<3:
 	else:
 		break;
 if st_today_base is None:
-	print "Timeout to get stock basic info"
+	print("Timeout to get stock basic info")
 	exit(0)
 st_today = st_today_base.sort_values(['changepercent'], 0, False)
 #new_st_list = list(st_today[st_today.changepercent>11]['code'])
@@ -38,7 +39,7 @@ for index,row in st_today.iterrows():
 	code = row[0].encode('gbk')
 	if row['changepercent']>11:
 		new_st_list.append(code)
-print ''
+print('')
 #print new_st_list
 
 LOOP_COUNT=0
@@ -52,7 +53,7 @@ while LOOP_COUNT<3:
 	else:
 		break;
 if st_bas is None:
-	print "Timeout to get stock basic info"
+	print("Timeout to get stock basic info")
 	exit(0)
 st_pb_base = st_bas[st_bas.pb!=0]
 st_pb_base = st_pb_base.sort_values(['timeToMarket'], 0, False)
@@ -85,8 +86,8 @@ if number<=0:
 today_open = []
 stcsItem=statisticsItem()
 b_get_data = 1
-#ZTÒ»´ÎÈ¡³ö base ¸ö
-#½ØÈ¡list£¬Í¨¹ýÅäÖÃÆðÊ¼Î»ÖÃ
+#ZTÒ»ï¿½ï¿½È¡ï¿½ï¿½ base ï¿½ï¿½
+#ï¿½ï¿½È¡listï¿½ï¿½Í¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼Î»ï¿½ï¿½
 base = 23
 loop_ct = number/base
 if number%base!=0:
@@ -107,7 +108,7 @@ for i in range(0, loop_ct):
 		try:
 			stdf = ts.get_realtime_quotes(cur_list)
 		except:
-			print "Get except:"
+			print("Get except:")
 			time.sleep(0.5)
 			excecount += 1
 			if excecount<5:
@@ -117,7 +118,7 @@ for i in range(0, loop_ct):
 		else:
 			break
 	if stdf is None:
-		print "Get list fail at:", cur_list
+		print("Get list fail at:", cur_list)
 		continue
 
 	#print stdf
@@ -130,9 +131,9 @@ for i in range(0, loop_ct):
 		pre_close = float(row['pre_close'])
 		price = float(row['price'])
 
-		#Í¨¹ý»ñµÃKÏßÊý¾Ý£¬ÅÐ¶ÏÊÇ·ñYZZTÐÂ¹É
+		#Í¨ï¿½ï¿½ï¿½ï¿½ï¿½Kï¿½ï¿½ï¿½ï¿½ï¿½Ý£ï¿½ï¿½Ð¶ï¿½ï¿½Ç·ï¿½YZZTï¿½Â¹ï¿½
 		if b_get_data == 1:
-			#»ñµÃÃ¿Ö»¸ö¹ÉÃ¿Ìì½»Ò×Êý¾Ý
+			#ï¿½ï¿½ï¿½Ã¿Ö»ï¿½ï¿½ï¿½ï¿½Ã¿ï¿½ì½»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 			day_info_df = ts.get_k_data(code)
 			#print day_info_df
 			trade_days = len(day_info_df)
@@ -155,7 +156,7 @@ for i in range(0, loop_ct):
 							today_open.append(open_list)
 						b_open = 1
 						break
-				#µ±ZT´ò¿ª£¬¾Í»ábreak for Ñ­»·
+				#ï¿½ï¿½ZTï¿½ò¿ª£ï¿½ï¿½Í»ï¿½break for Ñ­ï¿½ï¿½
 				yzzt_day += 1
 				pre_close = close
 			if b_open==0:
@@ -166,7 +167,7 @@ for i in range(0, loop_ct):
 					stcsItem.s_cx_yzzt += 1
 					yzcx_flag = 1
 
-			#ÈÏÎªYZZT²»»á³¬¹ý 33 ¸ö½»Ò×ÈÕ
+			#ï¿½ï¿½ÎªYZZTï¿½ï¿½ï¿½á³¬ï¿½ï¿½ 33 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 			if trade_days>33:
 				b_get_data = 0
 
@@ -179,17 +180,17 @@ for i in range(0, loop_ct):
 #	df_tdy1 = df_tdy.sort_values([0], 0, False)
 
 str_opn = "[%d %d %d %d]" % (stcsItem.s_open_zt,stcsItem.s_close_zt,stcsItem.s_open_T_zt,stcsItem.s_dk_zt)
-print "%4d-ZT	%4d-DT		%d-X %d--%s" % (stcsItem.s_zt,stcsItem.s_dt,stcsItem.s_new,stcsItem.s_yzzt, str_opn)
-print "%4d-CG	%4d-FT		KD:[%s]  %2d-YIN" %(stcsItem.s_zthl,stcsItem.s_dtft,','.join(stcsItem.lst_kd),stcsItem.s_zt_o_gt_c)
-print "%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_open_sz, stcsItem.s_open_dz, stcsItem.s_open_pp, stcsItem.s_open_xd, stcsItem.s_open_dd)
-print "%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_close_sz, stcsItem.s_close_dz, stcsItem.s_close_pp, stcsItem.s_close_xd, stcsItem.s_close_dd)
-print "4%%:%4d	%4d" %(stcsItem.s_high_zf,stcsItem.s_low_df)
+print("%4d-ZT	%4d-DT		%d-X %d--%s" % (stcsItem.s_zt,stcsItem.s_dt,stcsItem.s_new,stcsItem.s_yzzt, str_opn))
+print("%4d-CG	%4d-FT		KD:[%s]  %2d-YIN" %(stcsItem.s_zthl,stcsItem.s_dtft,','.join(stcsItem.lst_kd),stcsItem.s_zt_o_gt_c))
+print("%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_open_sz, stcsItem.s_open_dz, stcsItem.s_open_pp, stcsItem.s_open_xd, stcsItem.s_open_dd))
+print("%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_close_sz, stcsItem.s_close_dz, stcsItem.s_close_pp, stcsItem.s_close_xd, stcsItem.s_close_dd))
+print("4%%:%4d	%4d" %(stcsItem.s_high_zf,stcsItem.s_low_df))
 #print today_open
 
 str = ''
 list = today_open
 if len(list)>0:
-	print "CXKB:"
+	print("CXKB:")
 	for i in range(0, len(list)):
 		itm_lst = list[i]
 		if itm_lst[2]>9.9:
@@ -199,34 +200,34 @@ if len(list)>0:
 		else:
 			str1 = "%s(%d, %.2f%%), " % (itm_lst[1], itm_lst[4],itm_lst[2])
 		str += str1
-	print str
+	print(str)
 else:
-	print "CXKB:====="
-print ''
+	print("CXKB:=====")
+print('')
 
 str = ''
 list = stcsItem.lst_nb
 if len(list)>0:
-	print "NB:"
+	print("NB:")
 	for i in range(0, len(list)):
 		itm_lst = list[i]
 		str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
 		str += str1
-	print str
+	print(str)
 else:
-	print "NB:====="
-print ''
+	print("NB:=====")
+print('')
 
 str = ''
 list = stcsItem.lst_jc
 if len(list)>0:
-	print "JC:"
+	print("JC:")
 	for i in range(0, len(list)):
 		itm_lst = list[i]
 		str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
 		str += str1
-	print str
+	print(str)
 else:
-	print "JC:====="
+	print("JC:=====")
 
 #print '\n'.join(['%s:%s' % item for item in stcsItem.__dict__.items()])

@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
 
-#ÀúÊ·ÉÏÕÇÍ£ÌìÊý·ÖÎö
+from __future__ import print_function
+#ï¿½ï¿½Ê·ï¿½ï¿½ï¿½ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 import sys
 import getopt
 
@@ -19,14 +20,14 @@ def handle_argument():
 		elif option in ["-l","--less"]:
 			param_config["Less"] = value
 			if param_config["Flag"] != 0:
-				print("-g -l -e Ñ¡Ïî3Ñ¡Ò»") 
+				print("-g -l -e Ñ¡ï¿½ï¿½3Ñ¡Ò»") 
 				return -1
 			param_config["Flag"] = 2
 			param_config["Days"] = param_config["Less"]
 		elif option in ["-e","--equal"]:
 			param_config["Equal"] = value
 			if param_config["Flag"] != 0:
-				print("-g -l -e Ñ¡Ïî3Ñ¡Ò»") 
+				print("-g -l -e Ñ¡ï¿½ï¿½3Ñ¡Ò»") 
 				return -1
 			param_config["Flag"] = 3
 			param_config["Days"] = param_config["Equal"]
@@ -35,7 +36,7 @@ def handle_argument():
 		elif option in ["-n","--number"]:
 			param_config["Number"] = int(value)
 	#print param_config
-	#Ä¬ÈÏÉèÖÃÎªgreate
+	#Ä¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îªgreate
 	if param_config["Flag"]==0:
 		param_config["Flag"] = 1
 		param_config["Days"] = param_config["Greate"]
@@ -68,20 +69,20 @@ def showContinueZT(curStat, cur_date):
 			if value==cDays:
 				list.append(item)
 	if len(list)>0:
-		print ("%s%s"%('\n', cur_date))
+		print(("%s%s"%('\n', cur_date)))
 		for i in range(len(list)):
 			item = list[i]
-			print item[0], item[1], item[7]
+			print(item[0], item[1], item[7])
 	
 	
 param_config = {
 	"Greate":8,
 	"Less":0,
 	"Equal":0,		
-	"Flag":0,		#ÄÚ²¿Ê¹ÓÃ£¬Ã»ÓÐÌá¹©²ÎÊýÊäÈë½Ó¿Ú
-	"Days":0,		#ÄÚ²¿Ê¹ÓÃ£¬Ã»ÓÐÌá¹©²ÎÊýÊäÈë½Ó¿Ú
-	"Date":'',		#Ö¸¶¨ÆðÊ¼ÈÕÆÚ
-	"Number":300,	#´ÓÖ¸¶¨µÄÆðÊ¼ÈÕÆÚÏòÇ°¼ì²é300Ìì
+	"Flag":0,		#ï¿½Ú²ï¿½Ê¹ï¿½Ã£ï¿½Ã»ï¿½ï¿½ï¿½á¹©ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¿ï¿½
+	"Days":0,		#ï¿½Ú²ï¿½Ê¹ï¿½Ã£ï¿½Ã»ï¿½ï¿½ï¿½á¹©ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¿ï¿½
+	"Date":'',		#Ö¸ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½
+	"Number":300,	#ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç°ï¿½ï¿½ï¿½300ï¿½ï¿½
 }
 
 #Main Start:
@@ -95,7 +96,7 @@ if __name__=='__main__':
 	if param_config['Date']=='':
 		cur_day = trade_date
 	else:
-		#±ØÐë×ªÎª YYYY-MM-DD¸ñÊ½
+		#ï¿½ï¿½ï¿½ï¿½×ªÎª YYYY-MM-DDï¿½ï¿½Ê½
 		ret, cur_day = parseDate2(param_config['Date'])
 	#print cur_day
 	init_trade_list(trade_date)
@@ -122,5 +123,5 @@ if __name__=='__main__':
 
 	release_trade_list()
 	endTm = datetime.datetime.now()
-	print "END ", (endTm-beginTm)
+	print("END ", (endTm-beginTm))
 		

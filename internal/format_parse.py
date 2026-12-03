@@ -1,11 +1,12 @@
 # -*- coding:gbk -*-
+from __future__ import print_function
 import sys
 import re
 import os
 import datetime
 
-from global_var import g_shcd
-from global_var import g_szcd
+from internal.global_var import g_shcd
+from internal.global_var import g_szcd
 
 # _____ debug print log
 def loginfo1(flag=0):
@@ -15,9 +16,9 @@ def loginfo1(flag=0):
 			raise  ZeroDivisionError
 		except  ZeroDivisionError:
 			frame = sys.exc_info()[2].tb_frame.f_back
-		print "%s in line %d" %(str(datetime.datetime.now()), frame.f_lineno)
+		print("%s in line %d" %(str(datetime.datetime.now()), frame.f_lineno))
 
-#TODO: 将mode参数改为字符，'dc','qq','sn','wy'...
+#TODO: mode为址'dc','qq','sn','wy'...
 def parseCode(code, mode='sn'):
 	if (len(code) != 6):
 		sys.stderr.write("Len should be 6\n")
@@ -31,7 +32,7 @@ def parseCode(code, mode='sn'):
 			if head3 in g_shcd:
 				ncode = code + '1'
 			else:
-				print "非法代码:" +code+ "\n"
+				print("欠:" +code+ "\n")
 				return (-1, '')
 	elif mode=='sn':
 		if head3 in g_szcd:
@@ -40,9 +41,9 @@ def parseCode(code, mode='sn'):
 			if head3 in g_shcd:
 				ncode = 'sh' + code
 			else:
-				print code
-				str = "非法代码:" +code+ "\n"
-				print str.encode('utf8')
+				print(code)
+				s = "欠:" + code + "\n"
+				print(s)
 				return (-1, '')
 	elif mode=='wy':
 		if head3 in g_szcd:
@@ -51,7 +52,7 @@ def parseCode(code, mode='sn'):
 			if head3 in g_shcd:
 				ncode = '0' + code
 			else:
-				print "非法代码:" +code+ "\n"
+				print("欠:" +code+ "\n")
 				return (-1, '')
 	elif mode=='dc_push2':
 		if head3 in g_szcd:
@@ -60,7 +61,7 @@ def parseCode(code, mode='sn'):
 			if head3 in g_shcd:
 				ncode = '1.' + code
 			else:
-				print "非法代码:" +code+ "\n"
+				print("欠:" +code+ "\n")
 				return (-1, '')
 		return (0, ncode)
 	else:
@@ -73,11 +74,11 @@ def parseDate(qdate, today, ai=0):
 	if (dateObj is None):
 		dateObj = re.match(r'^(\d{2})(\d{2})', qdate)
 		if (dateObj is None):
-			print "非法日期格式：" +qdate+ ",期望格式:YYYYMMDD or MMDD"
+			print("欠诟式" +qdate+ ",式:YYYYMMDD or MMDD")
 			return (-1, '')
 		else:
 			if len(qdate)>4:
-				print "非法日期格式：" +qdate+ ",期望格式:YYYYMMDD or MMDD"
+				print("欠诟式" +qdate+ ",式:YYYYMMDD or MMDD")
 				return (-1, '')
 			year = today.year
 			month = int(dateObj.group(1))
@@ -91,7 +92,7 @@ def parseDate(qdate, today, ai=0):
 	try:
 		newdate = datetime.date(year,month,day)
 	except:
-		print strdate, "is invalid date"
+		print(strdate, "is invalid date")
 		return (-1, '')
 	if ai==1:
 		delta = newdate-today
@@ -121,7 +122,7 @@ def parseDate2(qdate, con_ch='-'):
 			month = int(dateObj.group(1))
 			day = int(dateObj.group(2))
 		else:
-			print("非法日期 %s,期望格式:YYYY-MM-DD or YY-MM-DD or MM-DD"%(qdate))
+			print("欠 %s,式:YYYY-MM-DD or YY-MM-DD or MM-DD"%(qdate))
 			return (-1, '')
 	else:
 		if dlen==8:
@@ -140,14 +141,14 @@ def parseDate2(qdate, con_ch='-'):
 			month = int(dateObj.group(1))
 			day = int(dateObj.group(2))
 		else:
-			print("非法日期 %s,期望格式:YYYYMMDD or YYMMDD or MMDD"%(qdate))
+			print("欠 %s,式:YYYYMMDD or YYMMDD or MMDD"%(qdate))
 			return (-1, '')
 
-	#验证日期的合法性
+	#证诘暮戏
 	try:
 		datetime.date(year,month,day)
 	except:
-		print year, month, day, "is invalid date"
+		print(year, month, day, "is invalid date")
 		return (-1, '')
 
 	strdate = '%04d%s%02d%s%02d' %(year, con_ch, month, con_ch, day)
@@ -156,7 +157,7 @@ def parseDate2(qdate, con_ch='-'):
 def parseTime(qtime):
 	timeObj = re.match(r'^(\d{2}):(\d{2}):(\d{2})', qtime)
 	if (timeObj is None):
-		print "非法时间格式：" +qtime+ ",期望格式:HH:MM:SS"
+		print("欠时式" +qtime+ ",式:HH:MM:SS")
 		return (-1, -1, -1, -1)
 
 	hour = int(timeObj.group(1))

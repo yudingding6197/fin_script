@@ -1,7 +1,38 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import os
-import urllib2,time
+import io
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
+import time
 import datetime
 import sys
 sys.path.append('.')
@@ -153,14 +184,14 @@ def parse_summary_info(f, stcsItem, rt_ver='V1'):
 		stcsItem.s_yzzt = int(objs.group(4))
 		
 		line = objs.group(5)
-		cond = "\((\d+)\+(\d+)\)[\t ]+\[(\d+) (\d+) (\d+) (\d+)\][\t ]+(\d+) 上,[\t ]*(\d+) 下"
-		objs = re.match(cond.decode('utf8').encode('gbk'), line)
+		cond = r"\((\d+)\+(\d+)\)[\t ]+\[(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\][\t ]+(\d+)\s+\S+,[\t ]*(\d+)\s+\S+"
+		objs = re.match(cond, line)
 		if objs is None:
-			cond = "\((\d+)\+(\d+)\)[\t ]+\[(\d+) (\d+) (\d+) (\d+)\][\t ]+(\d+) 上,[\t ]*(\d+) 下"
+			cond = r"\((\d+)\+(\d+)\)[\t ]+\[(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\][\t ]+(\d+)\s+\S+,[\t ]*(\d+)\s+\S+"
 			objs = re.match(cond, line)
 			#print('BB', line, objs)
 		if objs is None:
-			print "Error: parse fail2", line.decode('utf8').encode('gbk')
+			print("Error: parse fail2", line)
 			return -1
 		stcsItem.s_cx_yz = int(objs.group(1))
 		stcsItem.s_non_cx_yz = int(objs.group(2))
@@ -186,14 +217,14 @@ def parse_summary_info(f, stcsItem, rt_ver='V1'):
 			stcsItem.s_large_yzzt = int(objs.group(3))
 			
 			line = objs.group(4).strip()
-			cond = "\[(\d+) (\d+) (\d+) (\d+)\][\t ]+(\d+) 上,[\t ]*(\d+) 下"
-			objs = re.match(cond.decode('utf8').encode('gbk'), line)
+			cond = r"\[(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\][\t ]+(\d+)\s+\S+,[\t ]*(\d+)\s+\S+"
+			objs = re.match(cond, line)
 			#if objs is None:
 			#	cond = "\((\d+)\+(\d+)\)[\t ]+\[(\d+) (\d+) (\d+) (\d+)\][\t ]+(\d+) 上,[\t ]*(\d+) 下"
 			#	objs = re.match(cond, line)
 			#	#print('BB', line, objs)
 			if objs is None:
-				print "Error: parse fail2", line.decode('utf8').encode('gbk')
+				print("Error: parse fail2", line)
 				return -1
 			stcsItem.s_large_open_zt = int(objs.group(1))
 			stcsItem.s_large_close_zt = int(objs.group(2))
@@ -553,7 +584,21 @@ def parse_realtime_his_file(trade_day, stcsItem, bTrade=False):
 		return -1
 	
 	#print("realtime file", filename)
-	f = open(filename, 'r')
+	with open(filename, 'rb') as report_file:
+		report_data = report_file.read()
+	report_lines = []
+	for raw_line in report_data.splitlines():
+		try:
+			report_lines.append(raw_line.decode('utf-8'))
+		except UnicodeDecodeError:
+			try:
+				report_lines.append(raw_line.decode('gbk'))
+			except UnicodeDecodeError:
+				report_lines.append(raw_line.decode('utf-8', errors='replace'))
+	report_text = '\n'.join(report_lines)
+	if report_data.endswith((b'\n', b'\r')):
+		report_text += '\n'
+	f = io.StringIO(report_text)
 
 	dtObj = []
 	verObj = []
@@ -634,19 +679,19 @@ if __name__=='__main__':
 
 	pList = preStatItem.lst_non_yzcx_yzzt
 	for obj in pList:
-		print obj[0],obj[1],obj[7]
-	print ''
+		print(obj[0],obj[1],obj[7])
+	print('')
 	pList = preStatItem.lst_non_yzcx_zt
 	for obj in pList:
-		print obj[0],obj[1],obj[7]
-	print ''
+		print(obj[0],obj[1],obj[7])
+	print('')
 	pList = preStatItem.lst_large_non_yzcx_yzzt
 	for obj in pList:
-		print obj[0],obj[1],obj[7]
-	print ''
+		print(obj[0],obj[1],obj[7])
+	print('')
 	pList = preStatItem.lst_large_non_yzcx_zt
 	for obj in pList:
-		print obj[0],obj[1],obj[7]
-	print ''
+		print(obj[0],obj[1],obj[7])
+	print('')
 	
 	pass

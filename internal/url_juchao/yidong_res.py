@@ -1,11 +1,28 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
 import math
-import urllib
-import urllib2
+try:
+    import urllib
+    if not hasattr(urllib, 'urlencode'):
+        import urllib.parse as _up
+        import urllib.error as _ue
+        urllib.urlencode = _up.urlencode
+        urllib.quote = _up.quote
+        urllib.unquote = _up.unquote
+        urllib.HTTPError = _ue.HTTPError
+except ImportError:
+    import urllib.parse as _up
+    import urllib.error as _ue
+    class _urllib_shim:
+        urlencode = staticmethod(_up.urlencode)
+        quote = staticmethod(_up.quote)
+        unquote = staticmethod(_up.unquote)
+        HTTPError = _ue.HTTPError
+    urllib = _urllib_shim()
 import json
 import codecs
 import zlib
@@ -77,11 +94,12 @@ def fetch_yidong_byPage(curDict):
 		print("Invalid data", urlall, curDict["pageNum"])
 		return None
 
-	content = res_data.read()
+	content = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
-		print "Content compressed"
+		print("Content compressed")
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS)
+		content = content.decode('utf-8', errors='replace')
 	return content
 	
 def fetch_yidong_hecha(filename, searchkey, startDate, endDate):
@@ -122,13 +140,13 @@ if __name__=="__main__":
 		td = '2020-08-16'
 	else:
 		td = sys.argv[1]
-	print "tradate", td
+	print("tradate", td)
 	
 	cnt = get_trade_tips(td)
-	print cnt
+	print(cnt)
 	dict = json.loads(cnt)
-	print dict['clusterSRTbTrade0112']['queryDate']
-	print dict['clusterSRTbTrade0112']['srTbTrade0112s']
+	print(dict['clusterSRTbTrade0112']['queryDate'])
+	print(dict['clusterSRTbTrade0112']['srTbTrade0112s'])
 	
 	#file = open("_test.log", 'w')
 	#json.dump(dict['clusterSRTbTrade0112']['srTbTrade0112s'], file)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -22,7 +23,7 @@ def parseFile(wkfile, fltarray, stdelta, eddelta):
 	ws = wb.get_sheet_by_name(name='Sheet')
 	max_column = ws.max_column
 	if max_column<7:
-		print "column(%d) too short, please check" % max_column
+		print("column(%d) too short, please check" % max_column)
 		return
 
 	dataObj = []
@@ -43,7 +44,7 @@ def parseFile(wkfile, fltarray, stdelta, eddelta):
 			and (w5 is None) and (w6 is None) and (w7 is None):
 			break
 		if (w1 is None) or (w2 is None) or (w5 is None) or (w6 is None) or (w7 is None):
-			print "Ä³Ïî¼ÇÂ¼ÎªNone£¬²»ÕýÈ·", w1, w2, w5, w6, w7 
+			print("Ä³ï¿½ï¿½ï¿½Â¼ÎªNoneï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È·", w1, w2, w5, w6, w7)
 			continue
 		if rx==1:
 			continue
@@ -54,7 +55,7 @@ def parseFile(wkfile, fltarray, stdelta, eddelta):
 				continue
 			timeObj = re.match(r'(\d+):(\d+):(\d+)', w1)
 			if timeObj is None:
-				print "Invalid time:", w1
+				print("Invalid time:", w1)
 				continue
 			hour = int(timeObj.group(1))
 			minute = int(timeObj.group(2))
@@ -62,18 +63,18 @@ def parseFile(wkfile, fltarray, stdelta, eddelta):
 			timedlt = datetime.timedelta(hours=hour, minutes=minute, seconds=second).seconds
 			if timedlt<stdelta or timedlt>eddelta:
 				continue
-			if cmp(state, u'ÂôÅÌ')==0:
+			if cmp(state, u'ï¿½ï¿½ï¿½ï¿½')==0:
 				dataObj[j].sellvol += w5
 				dataObj[j].sellct += 1
 				#print "S:%d--%d %d" %(fltarray[j], dataObj[j].sellvol, dataObj[j].sellct)
-			elif cmp(state, u'ÂòÅÌ')==0:
+			elif cmp(state, u'ï¿½ï¿½ï¿½ï¿½')==0:
 				dataObj[j].buyvol += w5
 				dataObj[j].buyct += 1
 				#print "B:%d--%d %d" %(fltarray[j], dataObj[j].buyvol, dataObj[j].buyct)
 
-	#¸üÐÂÊý¾Ý
+	#ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	if "statistics" not in wb.get_sheet_names():
-		print "No staticstics data"
+		print("No staticstics data")
 		return
 	ws = wb.get_sheet_by_name(name='statistics')
 	max_row = ws.max_row
@@ -136,7 +137,7 @@ def updateFile(path, filename):
 
 	dataObjLen = len(data_dic)
 	if dataObjLen==0:
-		print "Ã»ÓÐÊý¾Ý"
+		print("Ã»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")
 		return
 	
 	wb = Workbook()
@@ -169,7 +170,7 @@ def updateFile(path, filename):
 					else:
 						ws[cell] = data_list[i]
 				row += 1
-		#Ð´ÍêÏàÍ¬Êý¾ÝÈ»ºó¿ÕÒ»ÐÐ
+		#Ð´ï¿½ï¿½ï¿½ï¿½Í¬ï¿½ï¿½ï¿½ï¿½È»ï¿½ï¿½ï¿½Ò»ï¿½ï¿½
 		row += 1
 	wb.save(wkfile)
 
@@ -177,7 +178,7 @@ def updateFile(path, filename):
 if __name__ == '__main__':
 	pindex = len(sys.argv)
 	if pindex<2:
-		sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " [f=ÎÄ¼þ | code date] HH-MM HH-MM\n")
+		sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " [f=ï¿½Ä¼ï¿½ | code date] HH-MM HH-MM\n")
 		exit(1);
 
 	bFile = 0
@@ -200,13 +201,13 @@ if __name__ == '__main__':
 		#print code, qdate
 	idx += 1
 	if pindex-idx<2:
-		sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " [f=ÎÄ¼þ | code date] HH-MM HH-MM\n")
+		sys.stderr.write("Usage: " +os.path.basename(sys.argv[0])+ " [f=ï¿½Ä¼ï¿½ | code date] HH-MM HH-MM\n")
 		exit(1);
 
 	sttime = sys.argv[idx]
 	edtime = sys.argv[idx+1]
 	if sttime=='.' and edtime=='.':
-		sys.stderr.write("ÆðÊ¼Ê±¼äºÍ½áÊøÊ±¼ä²»ÄÜ¶¼Îª'.'\n")
+		sys.stderr.write("ï¿½ï¿½Ê¼Ê±ï¿½ï¿½Í½ï¿½ï¿½ï¿½Ê±ï¿½ä²»ï¿½Ü¶ï¿½Îª'.'\n")
 		exit(1);
 	if sttime=='.':
 		hour = 9
@@ -216,7 +217,7 @@ if __name__ == '__main__':
 	else:
 		objParam = re.match(r'(\d+):(\d+)', sttime)
 		if objParam is None:
-			sys.stderr.write("ÆðÊ¼Ê±¼ä¸ñÊ½²»ÕýÈ·\n")
+			sys.stderr.write("ï¿½ï¿½Ê¼Ê±ï¿½ï¿½ï¿½Ê½ï¿½ï¿½ï¿½ï¿½È·\n")
 			exit(1);
 		hour = int(objParam.group(1))
 		minute = int(objParam.group(2))
@@ -226,13 +227,13 @@ if __name__ == '__main__':
 
 	if edtime=='.':
 		hour = 15
-		minute = 01
+		minute = 0o1
 		second = 0
 		edtime = "15:00"
 	else:
 		objParam = re.match(r'(\d+):(\d+)', edtime)
 		if objParam is None:
-			sys.stderr.write("½áÊøÊ±¼ä¸ñÊ½²»ÕýÈ·\n")
+			sys.stderr.write("ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½Ê½ï¿½ï¿½ï¿½ï¿½È·\n")
 			exit(1);
 		hour = int(objParam.group(1))
 		minute = int(objParam.group(2))
@@ -249,11 +250,11 @@ if __name__ == '__main__':
 	else:
 		filename = code +"_"+ qdate +".xlsx"
 		path = prepath + code +"/"+ filename
-	print path
-	print os.path.exists(path) 
+	print(path)
+	print(os.path.exists(path))
 
 	if os.path.exists(path) is False:
-		print "FIle not exist"
+		print("FIle not exist")
 		exit(1)
 
 	parseFile(path, dftArray, stdelta, eddelta)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 
 #新增更新juchao交易tips
 import sys
@@ -16,18 +17,33 @@ from internal.dfcf_inf import *
 from internal.trade_date import *
 from internal.inf_juchao.daily_trade_tips import *
 
+def _disp_width(s):
+    """计算字符串的终端显示宽度（中文=2, 英文=1）"""
+    w = 0
+    for c in str(s):
+        if ord(c) > 127: w += 2
+        else: w += 1
+    return w
+
+def _pad(s, width):
+    """把字符串补到指定显示宽度（右补空格）"""
+    d = _disp_width(s)
+    return str(s) + ' ' * max(0, width - d)
+
 def rt_quotes(dtFrame, source, qt_stage):
 	print(source)
 	for index,row in dtFrame.iterrows():
 		#print(row)
-		r1_len = len(row[1])
-		r1 = row[1].decode('gbk')
-		for i in range(10-r1_len):
-			r1 += ' '
+		r1_val = row['name']
+		if isinstance(r1_val, bytes):
+			r1 = r1_val.decode('gbk')
+		else:
+			r1 = str(r1_val)
+		r1 = _pad(r1, 10)
 
 		if row['state']!='00':
-			line = "%06s %-s --   --" %(row[0], r1)
-			print (line)
+			line = "%06s %s --   --" %(row['code'], r1)
+			print((line))
 			continue
 
 		open = row['open']
@@ -63,7 +79,7 @@ def rt_quotes(dtFrame, source, qt_stage):
 			change_h = '%02.02f'%( ((float(high)-pre_close_f)/pre_close_f)*100 )
 			change_o = '%02.02f'%( ((float(open)-pre_close_f)/pre_close_f)*100 )
 		str_fmt = "%06s %-s %6.2f(%6s%%)   %8s(%6s) %8s(%6s)"
-		line = str_fmt %(row[0], r1, price_f, change, low, change_l, high, change_h)
+		line = str_fmt %(row['code'], r1, price_f, change, low, change_l, high, change_h)
 		print(line)
 
 def index_follow_zd(head, index_ud):
@@ -72,8 +88,8 @@ def index_follow_zd(head, index_ud):
 		ping  = index_ud[1]
 		die   = index_ud[2]
 		total = int(zhang) + int(ping) + int(die)
-		zh_per = int(zhang) * 100 / total
-		die_per = int(die) * 100 / total
+		zh_per = int(zhang) * 100 // total
+		die_per = int(die) * 100 // total
 		
 		print("%s    %4s  %4s  %4s  (%2d vs %2d) "%(head, zhang, ping, die, zh_per, die_per))
 	else:
@@ -90,7 +106,7 @@ def index_info(df, show_idx, idxDict):
 		open = float(row['open'])
 		close = float(row['close'])
 		preclose = float(row['preclose'])
-		if idxDict.has_key(row['code']):
+		if (row['code'] in idxDict):
 			head = "%8.2f(%6s)"%(close, row[2])
 			index_follow_zd(head, idxDict[row['code']])
 		else:
@@ -229,7 +245,7 @@ if __name__=="__main__":
 		stock_array = []
 		getSelfDefStock(stock_array)
 		if len(stock_array)==0:
-			print "Fail to get self defined from DFCF"
+			print("Fail to get self defined from DFCF")
 			exit()
 		stockCode = []
 		for i in  stock_array:

@@ -1,11 +1,40 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import json
 import re
 import time
 import zlib
-import urllib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 from bs4 import BeautifulSoup
 from bs4 import element
 
@@ -83,11 +112,12 @@ def fetch_kday_page(url):  #获取页面数据
 	if opener is None:
 		return ''
 	
-	content = opener.read()
+	content = opener._r.read()
 	respInfo = opener.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	return content
 
 def get_index_history_byNetease(index_temp):
@@ -139,8 +169,8 @@ def get_index_history_byNetease_js(location, index_temp):
 	#print page
 	#json.dumps(page.encode('gbk'))
 	
-	file = open(location, "w")
-	json.dump(page.encode('gbk'), file)
+	file = open(location, "w", encoding='utf-8')
+	json.dump(page, file, ensure_ascii=False)
 	file.close()
 	
 	#with open("./internal/db/"+index_temp+"_json.txt", "wb") as code:     
@@ -169,11 +199,12 @@ def fetch_kday_page2(url):  #获取页面数据
 	if opener is None:
 		return ''
 
-	content = opener.read()
+	content = opener._r.read()
 	respInfo = opener.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		content = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		content = content.decode('utf-8', errors='replace')
 	return content
 
 #获取所有交易日期

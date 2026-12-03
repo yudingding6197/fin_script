@@ -1,5 +1,10 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
+from __future__ import print_function
+try:
+    unicode  # Python 2
+except NameError:
+    unicode = str  # Python 3
 import sys
 import re
 import os
@@ -28,10 +33,12 @@ class Logger_IO(object):
 		self.log = open(filename, "w")
 
 	def write(self, message):
-		if isinstance(message, unicode):
-			msg = message.encode('gbk')
-		else:
+		if isinstance(message, bytes):
+			msg = message.decode('gbk', errors='replace')
+		elif isinstance(message, str):
 			msg = message
+		else:
+			msg = str(message)
 		self.terminal.write(msg)
 		self.log.write(msg)
 
@@ -53,22 +60,22 @@ def show_zt_info(zt_list, desc, fmt, outstr, pconfig):
 			number = 10
 		endstr = '......'
 
-	print outstr
+	print(outstr)
 	df = pd.DataFrame(zt_list)
 	if pconfig['SortByTime']==1:
 		if desc=="ZT":
-			df = df.sort_values([9,7], 0, True)
+			df = df.sort_values(by=[9,7], ascending=True)
 		elif desc=="ZTHL":
-			df = df.sort_values([9,7], 0, True)
+			df = df.sort_values(by=[9,7], ascending=True)
 		else:
-			df = df.sort_values([7], 0, True)
+			df = df.sort_values(by=[7], ascending=True)
 	else:
 		if desc=="ZT":
-			df = df.sort_values([7,9], 0, [False,True])
+			df = df.sort_values(by=[7,9], ascending=[False,True])
 		elif desc=="YZZT":
-			df = df.sort_values([7], 0, False)
+			df = df.sort_values(by=[7], ascending=False)
 		elif desc=="ZTHL":
-			df = df.sort_values([2,7], 0, False)
+			df = df.sort_values(by=[2,7], ascending=False)
 	i = 1
 	for index,itm_lst in df.iterrows():
 		#str = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d" % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7])
@@ -76,24 +83,24 @@ def show_zt_info(zt_list, desc, fmt, outstr, pconfig):
 		if itm_lst[8]<CX_DAYS:
 			cxFlag='CX'
 		if desc=="YZZT":
-			str = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag)
+			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag)
 		elif desc=="ZT":
 			cxFlag += ' ' + itm_lst[10]
-			str = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9])
+			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9])
 		elif desc=="ZTHL":
 			cxFlag += ' ' + itm_lst[11]
-			str = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9],itm_lst[10])
-		if isinstance(str, unicode): str = str.encode('gbk')
-		print str
+			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9],itm_lst[10])
+
+		print(s)
 		i += 1
 		if i>number:
 			break
-	print endstr
+	print(endstr)
 
 def show_dt_info(dt_list, desc, fmt, outstr, pconfig):
 	number = len(dt_list)
 	endstr = ''
-	str = "%s  [%d]:" % (outstr, number)
+	s = "%s  [%d]:" % (outstr, number)
 	if number<=0:
 		return
 	elif pconfig['NotAllInfo']==0:
@@ -105,46 +112,46 @@ def show_dt_info(dt_list, desc, fmt, outstr, pconfig):
 	df = pd.DataFrame(dt_list)
 	if pconfig['SortByTime']==1:
 		if desc=="DT":
-			df = df.sort_values([9,7], 0, True)
+			df = df.sort_values(by=[9,7], ascending=True)
 		elif desc=="DTFT":
-			df = df.sort_values([9,7], 0, True)
+			df = df.sort_values(by=[9,7], ascending=True)
 		else:
-			df = df.sort_values([7], 0, True)
+			df = df.sort_values(by=[7], ascending=True)
 	else:
 		if desc=="DT":
-			df = df.sort_values([7,9], 0, [False,True])
+			df = df.sort_values(by=[7,9], ascending=[False,True])
 		elif desc=="YZDT":
-			df = df.sort_values([7], 0, False)
+			df = df.sort_values(by=[7], ascending=False)
 		elif desc=="DTFT":
-			df = df.sort_values([2,7], 0, False)
+			df = df.sort_values(by=[2,7], ascending=False)
 	i = 1
-	if isinstance(str, unicode): str = str.encode('gbk')
-	print str
+
+	print(s)
 	for index,itm_lst in df.iterrows():
 		cxFlag = ''
 		if itm_lst[8]<CX_DAYS:
 			cxFlag='CX'
 		if desc=="YZDT":
-			str = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag)
+			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag)
 		elif desc=="DT":
 			cxFlag += ' ' + itm_lst[10]
-			str = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9])
+			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9])
 		elif desc=="DTFT":
 			cxFlag += ' ' + itm_lst[11]
-			str = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9],itm_lst[10])
-		if isinstance(str, unicode): str = str.encode('gbk')
-		print str
+			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9],itm_lst[10])
+
+		print(s)
 		i += 1
 		if i>number:
 			break
-	print endstr
+	print(endstr)
 
 #fmt1 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
 def show_tuishi_info(tuis_list, fmt):
 	number=len(tuis_list)
 	
 	desc = "TUISHI [%d]"%(number)
-	print desc
+	print(desc)
 
 	for i in range(len(tuis_list)):
 		props = tuis_list[i]
@@ -178,8 +185,8 @@ def show_tuishi_info(tuis_list, fmt):
 				stat = 'YZDT'
 
 		desc = fmt % (i+1,props[1],props[2],change_percent,price,o_percent,high_zf_percent,low_df_percent,count,stat)
-		print desc.encode('gbk')
-	print ""
+		print(desc)
+	print("")
 	
 def filter_dtft(dtft_list, perc):
 	if len(dtft_list)==0:
@@ -243,8 +250,8 @@ REAL_PRE_FD = "../data/"
 
 def is_trading_time(dt=None):
 	"""判断是否在交易时间内
-	交易时间: 周一到周五 9:30-11:30, 13:00-15:00
-	午休 11:30-13:00 也不允许执行 -a
+	交易时间: 周一到周五 9:30-11:30, 13:0o0-15:0o0
+	午休 11:30-13:0o0 也不允许执行 -a
 	周末任意时间都可以执行 -a
 	法定节假日(非交易日)任意时间都可以执行 -a
 	"""
@@ -269,7 +276,7 @@ def is_trading_time(dt=None):
 	# 上午交易: 9:30-11:30
 	morning_start = datetime.time(9, 30)
 	morning_end = datetime.time(11, 30)
-	# 下午交易: 13:00-15:00
+	# 下午交易: 13:0-15:00
 	afternoon_start = datetime.time(13, 0)
 	afternoon_end = datetime.time(15, 0)
 	
@@ -281,10 +288,10 @@ def is_trading_time(dt=None):
 	# 下午交易时间
 	if afternoon_start <= current_time <= afternoon_end:
 		return True
-	# 午休时间 (11:30-13:00) 也视为交易时段内不允许执行
+	# 午休时间 (11:30-13:0) 也视为交易时段内不允许执行
 	if morning_end <= current_time < afternoon_start:
 		return True
-	# 其他时间 (如 9:30 之前, 15:00 之后)
+	# 其他时间 (如 9:30 之前, 15:0 之后)
 	return False
 
 
@@ -297,7 +304,7 @@ def collect_data(trade_date):
 	pre_date = get_preday(1, trade_date)
 	pre_QQ_date = get_QQ_preday(1, trade_date)
 	if pre_date is None and pre_QQ_date is None:
-		print "WY and QQ date is None, tradt=%s"%(trade_date)
+		print("WY and QQ date is None, tradt=%s"%(trade_date))
 		exit(0)
 	if pre_date is None:
 		pre_date = pre_QQ_date
@@ -368,8 +375,6 @@ def show_report(stcsItem, today_open, st_dict, sysstr, trade_date, beginTm, conf
 
 	up_dw_fmt = u"[%d %d %d %d] %3d 上,%3d 下"
 	str_opn = up_dw_fmt % (stcsItem.s_open_zt,stcsItem.s_close_zt,stcsItem.s_open_T_zt,stcsItem.s_dk_zt, stcsItem.s_sw_zt, stcsItem.s_xw_zt)
-	if sysstr == "Linux":
-		str_opn = str_opn.encode("utf-8")
 	str_opn_lrg = up_dw_fmt % (stcsItem.s_large_open_zt,stcsItem.s_large_close_zt,stcsItem.s_large_open_T_zt,stcsItem.s_large_dk_zt, stcsItem.s_large_sw_zt, stcsItem.s_large_xw_zt)
 
 	str_dt = "%d DTKP" % (stcsItem.s_open_dt)
@@ -389,10 +394,10 @@ def show_report(stcsItem, today_open, st_dict, sysstr, trade_date, beginTm, conf
 	DaoT_lrg = stcsItem.s_large_open_dt-stcsItem.s_large_yzdt-stcsItem.s_large_open_dt_dk
 	if DaoT_lrg>0:
 		str_dt_lrg = "%s, %d DaoT " % (str_dt_lrg, DaoT_lrg)
-	print "			ST(%d ZT %d DT)		%s === %s" % (stcsItem.s_st_yzzt, stcsItem.s_st_yzdt, str_dt, str_dt_lrg)
+	print("			ST(%d ZT %d DT)		%s === %s" % (stcsItem.s_st_yzzt, stcsItem.s_st_yzdt, str_dt, str_dt_lrg))
 
-	print "%4d-ZT		%4d-DT		%d-X %d--(%d+%d) %s" % (stcsItem.s_zt,stcsItem.s_dt,stcsItem.s_new,stcsItem.s_yzzt, cx_yz, non_cx_yz, str_opn)
-	print "%4d-ZT		%4d-DT		%d--%s" % (stcsItem.s_large_zt,stcsItem.s_large_dt,stcsItem.s_large_yzzt, str_opn_lrg)
+	print("%4d-ZT		%4d-DT		%d-X %d--(%d+%d) %s" % (stcsItem.s_zt,stcsItem.s_dt,stcsItem.s_new,stcsItem.s_yzzt, cx_yz, non_cx_yz, str_opn))
+	print("%4d-ZT		%4d-DT		%d--%s" % (stcsItem.s_large_zt,stcsItem.s_large_dt,stcsItem.s_large_yzzt, str_opn_lrg))
 	
 	dtft_qiang = filter_dtft(stcsItem.lst_dtft, -3)
 	kd_str = ''
@@ -401,22 +406,20 @@ def show_report(stcsItem, today_open, st_dict, sysstr, trade_date, beginTm, conf
 		kd_str += ',' + tmp_item[1]
 	if len(kd_str)>0:
 		kd_str = kd_str[1:]
-	if isinstance(kd_str, unicode): kd_str = kd_str.encode('gbk')
-	print "%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_zthl,len(stcsItem.lst_kd),stcsItem.s_dtft,dtft_qiang,stcsItem.s_zt_o_gt_c,kd_str)
+	print("%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_zthl,len(stcsItem.lst_kd),stcsItem.s_dtft,dtft_qiang,stcsItem.s_zt_o_gt_c,kd_str))
 
 	dtft_qiang_lrg = filter_dtft(stcsItem.lst_large_dtft, -6)
 	kd_str_lrg = ','.join(stcsItem.lst_large_kd)
-	if isinstance(kd_str_lrg, unicode): kd_str_lrg = kd_str_lrg.encode('gbk')
-	print "%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_large_zthl,len(stcsItem.lst_large_kd),stcsItem.s_large_dtft,dtft_qiang_lrg,stcsItem.s_large_zt_o_gt_c,kd_str_lrg)
+	print("%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_large_zthl,len(stcsItem.lst_large_kd),stcsItem.s_large_dtft,dtft_qiang_lrg,stcsItem.s_large_zt_o_gt_c,kd_str_lrg))
 
-	print "%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_open_sz, stcsItem.s_open_dz, stcsItem.s_open_pp, stcsItem.s_open_xd, stcsItem.s_open_dd)
-	print "%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_close_sz, stcsItem.s_close_dz, stcsItem.s_close_pp, stcsItem.s_close_xd, stcsItem.s_close_dd)
-	print "4%%:%4d	%4d" %(stcsItem.s_high_zf,stcsItem.s_low_df)
+	print("%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_open_sz, stcsItem.s_open_dz, stcsItem.s_open_pp, stcsItem.s_open_xd, stcsItem.s_open_dd))
+	print("%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_close_sz, stcsItem.s_close_dz, stcsItem.s_close_pp, stcsItem.s_close_xd, stcsItem.s_close_dd))
+	print("4%%:%4d	%4d" %(stcsItem.s_high_zf,stcsItem.s_low_df))
 
-	str = ''
+	s = ''
 	list = today_open
 	if len(list)>0:
-		print "CXKB:"
+		print("CXKB:")
 		for i in range(0, len(list)):
 			itm_lst = list[i]
 			if itm_lst[2]>9.9:
@@ -425,69 +428,51 @@ def show_report(stcsItem, today_open, st_dict, sysstr, trade_date, beginTm, conf
 				str1 = "%s(%d, DT), " % (itm_lst[1], itm_lst[4])
 			else:
 				str1 = "%s(%d, %.2f%%), " % (itm_lst[1], itm_lst[4],itm_lst[2])
-			str += str1
-		if isinstance(str, unicode):
-			str = str.encode('gbk')
-		print str
+			s += str1
+		print(s)
 	else:
-		print "CXKB:====="
-	print ''
+		print("CXKB:=====")
+	print('')
 
 	zf_total = stcsItem.s_zhenfu + stcsItem.s_large_zhenfu + stcsItem.s_large_5day_cx
 	fmt_zf = "ZFD: (%d=%d+%d+%d),(%d+%d),(%d+%d)"
 	desc_zf = fmt_zf %(zf_total,stcsItem.s_zhenfu,stcsItem.s_large_zhenfu,stcsItem.s_large_5day_cx,
 			stcsItem.s_zhenfu_zt,stcsItem.s_zhenfu_dt,stcsItem.s_large_zhenfu_zt,stcsItem.s_large_zhenfu_dt)
-	print desc_zf
-	print ''
+	print(desc_zf)
+	print('')
 
 	lst_zt_sort = sorted(stcsItem.lst_zt_nb, reverse=True, key=lambda x:x[4])
 	lst_not_zt_sort = sorted(stcsItem.lst_non_zt_nb, reverse=False, key=lambda x:x[2])
-	str = ''
+	s = ''
 	if len(stcsItem.lst_nb)>0:
-		print "NB:"
+		print("NB:")
 		for itm_lst in lst_zt_sort:
-			if type(itm_lst[1]) is unicode:
-				sname = itm_lst[1].encode('gbk')
-			else:
-				sname = itm_lst[1]
-			str1 = "%s(%.2f%%, %.2f%%), " % (sname, itm_lst[2], itm_lst[4])
-			str += str1
+			str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
+			s += str1
 		for itm_lst in lst_not_zt_sort:
-			if type(itm_lst[1]) is unicode:
-				sname = itm_lst[1].encode('gbk')
-			else:
-				sname = itm_lst[1]
-			str1 = "%s(%.2f%%, %.2f%%), " % (sname, itm_lst[2], itm_lst[4])
-			str += str1
-		print str
+			str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
+			s += str1
+		print(s)
 
 	lst_dt_sort = sorted(stcsItem.lst_dt_jc, reverse=True, key=lambda x:x[4])
 	lst_not_dt_sort = sorted(stcsItem.lst_non_dt_jc, reverse=False, key=lambda x:x[2])
-	str = ''
+	s = ''
 	if len(stcsItem.lst_jc)>0:
-		print "JC:"
+		print("JC:")
 		for itm_lst in lst_dt_sort:
-			if type(itm_lst[1]) is unicode:
-				sname = itm_lst[1].encode('gbk')
-			else:
-				sname = itm_lst[1]
-			str1 = "%s(%.2f%%, %.2f%%), " % (sname, itm_lst[2], itm_lst[4])
-			str += str1
+			str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
+			s += str1
 		for itm_lst in lst_not_dt_sort:
-			if type(itm_lst[1]) is unicode:
-				sname = itm_lst[1].encode('gbk')
-			else:
-				sname = itm_lst[1]
-			str1 = "%s(%.2f%%, %.2f%%), " % (sname, itm_lst[2], itm_lst[4])
-			str += str1
-		print str
+			str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
+			s += str1
+		print(s)
 
 	if config["NoDetail"]==0:
 		non_cx = len(stcsItem.lst_non_yzcx_yzzt)+len(stcsItem.lst_non_yzcx_zt)
 		tol_str = "Total( %d = %d + %d	YZ: %d=%d(%d)+%d   %d CXZT,%d CXDT ):"
-		print tol_str%( stcsItem.s_zt, len(stcsItem.lst_non_yzcx_yzzt), len(stcsItem.lst_non_yzcx_zt), 
-			stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt)
-		print "id %6s %-12s	%-10s %-9s %-8s %-8s %-8s %-8s" % ("code","name","change","price","opn_p","hgh_p","low_p","z_d")
+		print(tol_str % (stcsItem.s_zt, len(stcsItem.lst_non_yzcx_yzzt), len(stcsItem.lst_non_yzcx_zt),
+			stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt))
+		print("id %6s %-12s	%-10s %-9s %-8s %-8s %-8s %-8s" % ("code","name","change","price","opn_p","hgh_p","low_p","z_d"))
 
 		fmt1 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
 		fmt2 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s"
@@ -508,7 +493,7 @@ def show_report(stcsItem, today_open, st_dict, sysstr, trade_date, beginTm, conf
 			outstr = "CZL_ZTHL [%d]:" % (stcsItem.s_large_zthl)
 			show_zt_info(stcsItem.lst_large_non_yzcx_zthl, "ZTHL", fmt3, outstr, config)
 
-			print fmt_dw %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft))
+			print(fmt_dw %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft)))
 			show_dt_info(stcsItem.lst_yzdt, "YZDT", fmt1, "YZDT", config)
 			show_dt_info(stcsItem.lst_large_yzdt, "YZDT", fmt1, "CZL_YZDT", config)
 			show_dt_info(stcsItem.lst_dt, "DT", fmt2, "DT", config)
@@ -525,7 +510,7 @@ def show_report(stcsItem, today_open, st_dict, sysstr, trade_date, beginTm, conf
 			outstr = "CZL_ZTHL [%d]:" % (stcsItem.s_large_zthl)
 			show_zt_info(stcsItem.lst_large_non_yzcx_zthl, "ZTHL", fmt3, outstr, config)
 
-			print fmt_dw %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft))
+			print(fmt_dw %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft)))
 			show_dt_info(stcsItem.lst_yzdt, "YZDT", fmt1, "YZDT", config)
 			show_dt_info(stcsItem.lst_large_yzdt, "YZDT", fmt1, "CZL_YZDT", config)
 			show_dt_info(stcsItem.lst_dt, "DT", fmt2, "DT", config)
@@ -558,10 +543,10 @@ if __name__=='__main__':
 	
 	if param_config["StatMode"]==1:
 		if is_trading_time():
-			print u"ERROR: -s 参数只能在交易时间之外执行!"
-			print u"交易时间: 周一至周五 9:30-11:30, 13:00-15:00"
-			print u"午休时间(11:30-13:00)也不允许执行 -s"
-			print u"周末任意时间可以执行 -s"
+			print(u"ERROR: -s 参数只能在交易时间之外执行!")
+			print(u"交易时间: 周一至周五 9:30-11:30, 13:0o0-15:00")
+			print(u"午休时间(11:30-13:00)也不允许执行 -s")
+			print(u"周末任意时间可以执行 -s")
 			exit(1)
 	
 	trade_date = get_lastday()
@@ -592,11 +577,11 @@ if __name__=='__main__':
 			# Output: TIME, index, date, report (same as separate execution)
 			t_fmt = '%d-%02d-%02d %02d:%02d'
 			fmt_time = t_fmt %(report_time.year, report_time.month, report_time.day, report_time.hour, report_time.minute)
-			print "TIME:",fmt_time
+			print("TIME:",fmt_time)
 			
 			show_real_index(show_idx)
 			
-			print trade_date
+			print(trade_date)
 			
 			show_report(stcsItem, today_open, st_dict, sysstr, trade_date, report_time, mode_config)
 			
@@ -617,11 +602,11 @@ if __name__=='__main__':
 		
 		endTm = datetime.datetime.now()
 		handle_gainian_dfcf(trade_date)
-		print "END ", (endTm-beginTm)
+		print("END ", (endTm-beginTm))
 	else:
 		t_fmt = '%d-%02d-%02d %02d:%02d'
 		fmt_time = t_fmt %(beginTm.year, beginTm.month, beginTm.day, beginTm.hour, beginTm.minute)
-		print "TIME:",fmt_time
+		print("TIME:",fmt_time)
 
 		show_idx = ['000001', '399001', '399005', '399006','399678']
 		show_real_index(show_idx)
@@ -630,7 +615,7 @@ if __name__=='__main__':
 		pre_date = get_preday(1, trade_date)
 		pre_QQ_date = get_QQ_preday(1, trade_date)
 		if pre_date is None and pre_QQ_date is None:
-			print "WY and QQ date is None, tradt=%s"%(trade_date)
+			print("WY and QQ date is None, tradt=%s"%(trade_date))
 			exit(0)
 		if pre_date is None:
 			pre_date = pre_QQ_date
@@ -685,7 +670,7 @@ if __name__=='__main__':
 
 		stcsItem=statisticsItem()
 		log_output(sys._getframe().f_code.co_name,sys._getframe().f_lineno)
-		print trade_date
+		print(trade_date)
 		status = collect_all_stock_data(st_dict, today_open, stcsItem, preStatItem, trade_date, debug)
 		if status==-1:
 			exit(0)
@@ -697,8 +682,6 @@ if __name__=='__main__':
 
 		up_dw_fmt = u"[%d %d %d %d] %3d 上,%3d 下"
 		str_opn = up_dw_fmt % (stcsItem.s_open_zt,stcsItem.s_close_zt,stcsItem.s_open_T_zt,stcsItem.s_dk_zt, stcsItem.s_sw_zt, stcsItem.s_xw_zt)
-		if sysstr == "Linux":
-			str_opn = str_opn.encode("utf-8")
 		str_opn_lrg = up_dw_fmt % (stcsItem.s_large_open_zt,stcsItem.s_large_close_zt,stcsItem.s_large_open_T_zt,stcsItem.s_large_dk_zt, stcsItem.s_large_sw_zt, stcsItem.s_large_xw_zt)
 
 		str_dt = "%d DTKP" % (stcsItem.s_open_dt)
@@ -718,10 +701,10 @@ if __name__=='__main__':
 		DaoT_lrg = stcsItem.s_large_open_dt-stcsItem.s_large_yzdt-stcsItem.s_large_open_dt_dk
 		if DaoT_lrg>0:
 			str_dt_lrg = "%s, %d DaoT " % (str_dt_lrg, DaoT_lrg)
-		print "			ST(%d ZT %d DT)		%s === %s" % (stcsItem.s_st_yzzt, stcsItem.s_st_yzdt, str_dt, str_dt_lrg)
+		print("			ST(%d ZT %d DT)		%s === %s" % (stcsItem.s_st_yzzt, stcsItem.s_st_yzdt, str_dt, str_dt_lrg))
 
-		print "%4d-ZT		%4d-DT		%d-X %d--(%d+%d) %s" % (stcsItem.s_zt,stcsItem.s_dt,stcsItem.s_new,stcsItem.s_yzzt, cx_yz, non_cx_yz, str_opn)
-		print "%4d-ZT		%4d-DT		%d--%s" % (stcsItem.s_large_zt,stcsItem.s_large_dt,stcsItem.s_large_yzzt, str_opn_lrg)
+		print("%4d-ZT		%4d-DT		%d-X %d--(%d+%d) %s" % (stcsItem.s_zt,stcsItem.s_dt,stcsItem.s_new,stcsItem.s_yzzt, cx_yz, non_cx_yz, str_opn))
+		print("%4d-ZT		%4d-DT		%d--%s" % (stcsItem.s_large_zt,stcsItem.s_large_dt,stcsItem.s_large_yzzt, str_opn_lrg))
 		
 		dtft_qiang = filter_dtft(stcsItem.lst_dtft, -3)
 		kd_str = ''
@@ -730,22 +713,20 @@ if __name__=='__main__':
 			kd_str += ',' + tmp_item[1]
 		if len(kd_str)>0:
 			kd_str = kd_str[1:]
-		if isinstance(kd_str, unicode): kd_str = kd_str.encode('gbk')
-		print "%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_zthl,len(stcsItem.lst_kd),stcsItem.s_dtft,dtft_qiang,stcsItem.s_zt_o_gt_c,kd_str)
+		print("%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_zthl,len(stcsItem.lst_kd),stcsItem.s_dtft,dtft_qiang,stcsItem.s_zt_o_gt_c,kd_str))
 
 		dtft_qiang_lrg = filter_dtft(stcsItem.lst_large_dtft, -6)
 		kd_str_lrg = ','.join(stcsItem.lst_large_kd)
-		if isinstance(kd_str_lrg, unicode): kd_str_lrg = kd_str_lrg.encode('gbk')
-		print "%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_large_zthl,len(stcsItem.lst_large_kd),stcsItem.s_large_dtft,dtft_qiang_lrg,stcsItem.s_large_zt_o_gt_c,kd_str_lrg)
+		print("%4d-CG(%d)	%4d-FT(%d)	%2d-YIN  KD:[%s]" %(stcsItem.s_large_zthl,len(stcsItem.lst_large_kd),stcsItem.s_large_dtft,dtft_qiang_lrg,stcsItem.s_large_zt_o_gt_c,kd_str_lrg))
 
-		print "%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_open_sz, stcsItem.s_open_dz, stcsItem.s_open_pp, stcsItem.s_open_xd, stcsItem.s_open_dd)
-		print "%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_close_sz, stcsItem.s_close_dz, stcsItem.s_close_pp, stcsItem.s_close_xd, stcsItem.s_close_dd)
-		print "4%%:%4d	%4d" %(stcsItem.s_high_zf,stcsItem.s_low_df)
+		print("%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_open_sz, stcsItem.s_open_dz, stcsItem.s_open_pp, stcsItem.s_open_xd, stcsItem.s_open_dd))
+		print("%4d(%4d)	ZERO:%4d	%4d(%4d)" %(stcsItem.s_close_sz, stcsItem.s_close_dz, stcsItem.s_close_pp, stcsItem.s_close_xd, stcsItem.s_close_dd))
+		print("4%%:%4d	%4d" %(stcsItem.s_high_zf,stcsItem.s_low_df))
 
-		str = ''
+		s = ''
 		list = today_open
 		if len(list)>0:
-			print "CXKB:"
+			print("CXKB:")
 			for i in range(0, len(list)):
 				itm_lst = list[i]
 				if itm_lst[2]>9.9:
@@ -754,69 +735,51 @@ if __name__=='__main__':
 					str1 = "%s(%d, DT), " % (itm_lst[1], itm_lst[4])
 				else:
 					str1 = "%s(%d, %.2f%%), " % (itm_lst[1], itm_lst[4],itm_lst[2])
-				str += str1
-			if isinstance(str, unicode):
-				str = str.encode('gbk')
-			print str
+				s += str1
+			print(s)
 		else:
-			print "CXKB:====="
-		print ''
+			print("CXKB:=====")
+		print('')
 
 		zf_total = stcsItem.s_zhenfu + stcsItem.s_large_zhenfu + stcsItem.s_large_5day_cx
 		fmt_zf = "ZFD: (%d=%d+%d+%d),(%d+%d),(%d+%d)"
 		desc_zf = fmt_zf %(zf_total,stcsItem.s_zhenfu,stcsItem.s_large_zhenfu,stcsItem.s_large_5day_cx,
 				stcsItem.s_zhenfu_zt,stcsItem.s_zhenfu_dt,stcsItem.s_large_zhenfu_zt,stcsItem.s_large_zhenfu_dt)
-		print desc_zf
-		print ''
+		print(desc_zf)
+		print('')
 
 		lst_zt_sort = sorted(stcsItem.lst_zt_nb, reverse=True, key=lambda x:x[4])
 		lst_not_zt_sort = sorted(stcsItem.lst_non_zt_nb, reverse=False, key=lambda x:x[2])
-		str = ''
+		s = ''
 		if len(stcsItem.lst_nb)>0:
-			print "NB:"
+			print("NB:")
 			for itm_lst in lst_zt_sort:
-				if type(itm_lst[1]) is unicode:
-					sname = itm_lst[1].encode('gbk')
-				else:
-					sname = itm_lst[1]
-				str1 = "%s(%.2f%%, %.2f%%), " % (sname, itm_lst[2], itm_lst[4])
-				str += str1
+				str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
+				s += str1
 			for itm_lst in lst_not_zt_sort:
-				if type(itm_lst[1]) is unicode:
-					sname = itm_lst[1].encode('gbk')
-				else:
-					sname = itm_lst[1]
-				str1 = "%s(%.2f%%, %.2f%%), " % (sname, itm_lst[2], itm_lst[4])
-				str += str1
-			print str
+				str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
+				s += str1
+			print(s)
 
 		lst_dt_sort = sorted(stcsItem.lst_dt_jc, reverse=True, key=lambda x:x[4])
 		lst_not_dt_sort = sorted(stcsItem.lst_non_dt_jc, reverse=False, key=lambda x:x[2])
-		str = ''
+		s = ''
 		if len(stcsItem.lst_jc)>0:
-			print "JC:"
+			print("JC:")
 			for itm_lst in lst_dt_sort:
-				if type(itm_lst[1]) is unicode:
-					sname = itm_lst[1].encode('gbk')
-				else:
-					sname = itm_lst[1]
-				str1 = "%s(%.2f%%, %.2f%%), " % (sname, itm_lst[2], itm_lst[4])
-				str += str1
+				str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
+				s += str1
 			for itm_lst in lst_not_dt_sort:
-				if type(itm_lst[1]) is unicode:
-					sname = itm_lst[1].encode('gbk')
-				else:
-					sname = itm_lst[1]
-				str1 = "%s(%.2f%%, %.2f%%), " % (sname, itm_lst[2], itm_lst[4])
-				str += str1
-			print str
+				str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
+				s += str1
+			print(s)
 
 		if param_config["NoDetail"]==0:
 			non_cx = len(stcsItem.lst_non_yzcx_yzzt)+len(stcsItem.lst_non_yzcx_zt)
 			tol_str = "Total( %d = %d + %d	YZ: %d=%d(%d)+%d   %d CXZT,%d CXDT ):"
-			print tol_str%( stcsItem.s_zt, len(stcsItem.lst_non_yzcx_yzzt), len(stcsItem.lst_non_yzcx_zt), 
-				stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt)
-			print "id %6s %-12s	%-10s %-9s %-8s %-8s %-8s %-8s" % ("code","name","change","price","opn_p","hgh_p","low_p","z_d")
+			print(tol_str % (stcsItem.s_zt, len(stcsItem.lst_non_yzcx_yzzt), len(stcsItem.lst_non_yzcx_zt),
+				stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt))
+			print("id %6s %-12s	%-10s %-9s %-8s %-8s %-8s %-8s" % ("code","name","change","price","opn_p","hgh_p","low_p","z_d"))
 
 			fmt1 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
 			fmt2 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s"
@@ -837,7 +800,7 @@ if __name__=='__main__':
 				outstr = "CZL_ZTHL [%d]:" % (stcsItem.s_large_zthl)
 				show_zt_info(stcsItem.lst_large_non_yzcx_zthl, "ZTHL", fmt3, outstr, param_config)
 
-				print fmt_dw %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft))
+				print(fmt_dw %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft)))
 				show_dt_info(stcsItem.lst_yzdt, "YZDT", fmt1, "YZDT", param_config)
 				show_dt_info(stcsItem.lst_large_yzdt, "YZDT", fmt1, "CZL_YZDT", param_config)
 				show_dt_info(stcsItem.lst_dt, "DT", fmt2, "DT", param_config)
@@ -854,7 +817,7 @@ if __name__=='__main__':
 				outstr = "CZL_ZTHL [%d]:" % (stcsItem.s_large_zthl)
 				show_zt_info(stcsItem.lst_large_non_yzcx_zthl, "ZTHL", fmt3, outstr, param_config)
 
-				print fmt_dw %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft))
+				print(fmt_dw %(len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt), len(stcsItem.lst_dtft), len(stcsItem.lst_yzdt)+len(stcsItem.lst_dt)+len(stcsItem.lst_dtft)))
 				show_dt_info(stcsItem.lst_yzdt, "YZDT", fmt1, "YZDT", param_config)
 				show_dt_info(stcsItem.lst_large_yzdt, "YZDT", fmt1, "CZL_YZDT", param_config)
 				show_dt_info(stcsItem.lst_dt, "DT", fmt2, "DT", param_config)
@@ -887,4 +850,4 @@ if __name__=='__main__':
 		if param_config["Exchange"]==1:
 			handle_gainian_dfcf(trade_date)
 
-		print "END ", (endTm-beginTm)
+		print("END ", (endTm-beginTm))

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
+from __future__ import print_function
 import sys
 import os
 import datetime
@@ -38,9 +39,9 @@ def check_quit_bk(trade_date):
 		#print idx, curObj['data']['diff'][idx]['f12']
 		cmp_gn_bk(cmpList, curObj['data']['diff'][idx]['f12'])
 	
-	print "Left data", len(cmpList)
+	print("Left data", len(cmpList))
 	for i in range(0, len(cmpList)):
-		print cmpList[i]['f12'], cmpList[i]['f14']
+		print(cmpList[i]['f12'], cmpList[i]['f14'])
 	
 #Quit 从概念板块中退出的BK
 def handle_argument():
@@ -111,7 +112,7 @@ if __name__=='__main__':
 		
 		if (startDt-cmpDt).days<0:
 			continue
-		print klObj[idx]['klines'][0][:11], klObj[idx]['code'],klObj[idx]['name']
+		print(klObj[idx]['klines'][0][:11], klObj[idx]['code'],klObj[idx]['name'])
 		#print klObj[idx]['klines'][-1][:11]
 		#bkList.append(klObj[idx])
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 #强弱对比，包含复牌的item
 #前一交易日ZT/DT,下一交易日DT/ZT
 import sys
@@ -92,7 +93,7 @@ if __name__=='__main__':
 		if ret==-1:
 			exit(-1)
 		trade_day = dt
-	#trade_day = '2019-03-22'
+	#trade_day = '2019-3-22'
 	#update_latest_trade(trade_day)
 	#pre_day = get_preday(6,trade_day)
 	#print(trade_day, pre_day)
@@ -126,7 +127,7 @@ if __name__=='__main__':
 		juch_dict = {}
 		handle_tips_action(cur_day, cur_day)
 		read_tfp_fh_in_tips(cur_day, juch_dict)
-		if 'fupai' in juch_dict.iterkeys():
+		if 'fupai' in juch_dict:
 			#print juch_dict['fupai']
 			check_fupai_item(stoday, juch_dict['fupai'], cur_day, q_dict, r_dict)
 
@@ -139,7 +140,7 @@ if __name__=='__main__':
 				name = k[1][0]
 				if len(k[1][0])==6:
 					name += '  '
-				print k[0], name, k[1][1], k[1][2]
+				print(k[0], name, k[1][1], k[1][2])
 		if len(r_dict)>0:
 			print("RRR =========")
 			#for k in r_dict.keys():
@@ -153,7 +154,7 @@ if __name__=='__main__':
 				name = k[1][0]
 				if len(k[1][0])==6:
 					name += '  '
-				print k[0], name, k[1][1], k[1][2]
+				print(k[0], name, k[1][1], k[1][2])
 				
 		for k in stoday.lst_kbcx:
 			if not (k[2]=='DT' or k[2]=='YZDT'):
@@ -173,11 +174,11 @@ if __name__=='__main__':
 				r_flag = 1
 			for item in stoday.lst_yzdt:
 				if item[1]==k[0]:
-					print item[0], item[1], k[1], '','  YZDT   ','CXKB'
+					print(item[0], item[1], k[1], '', '  YZDT   ', 'CXKB')
 			for item in stoday.lst_dt:
 				if item[1]==k[0]:
-					print item[0], item[1], k[1], '','   DT    ','CXKB'
-		print ('')
+					print(item[0], item[1], k[1], '', '   DT    ', 'CXKB')
+		print((''))
 		#print(q_dict)
 		#print(r_dict)
 		cur_day = pre_day

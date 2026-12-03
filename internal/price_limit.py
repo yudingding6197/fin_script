@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -9,16 +10,51 @@ import datetime
 import platform
 import shutil
 import getopt
-import urllib2,time
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
+import time
 import datetime
 
 sys.path.append(".")
-from url_dfcf.dc_hangqing import *
-from url_dfcf.limit_ban import *
-from url_sina.sina_inf import *
+from internal.url_dfcf.dc_hangqing import *
+from internal.url_dfcf.limit_ban import *
+from internal.url_sina.sina_inf import *
 from internal.math_common import *
 from internal.trade_date import *
 from internal.global_var import *
+from internal.limit_rules import get_limit_pct, get_limit_price, is_large_fluc_market
+
+def _zdt_thresholds(code, trade_date):
+    """根据板块+日期返回涨跌停判定阈值（*0.99 容差）"""
+    zt_pct, dt_pct, _ = get_limit_pct(code, None, trade_date)
+    return zt_pct * 0.99, dt_pct * 0.99
 
 def handle_today_ticks(df, code, trade_date, chk_price, type):
 	tmstr = '??:??'
@@ -42,7 +78,7 @@ def covert_time_fmt(tmobj, minute, flag):
 
 	timeObj = re.match(r'.* (\d{2}):(\d{2})', tmNewObj)
 	if (timeObj is None):
-		print code, "非法时间格式2：" +str(row['date'])+ ", 期望格式: HH:MM"
+		print(code, "非法时间格式2：" +str(row['date'])+ ", 期望格式: HH:MM")
 		return ''
 	hour = int(timeObj.group(1))
 	minute = int(timeObj.group(2))
@@ -70,7 +106,7 @@ def covert_only_time_fmt(tmobj, minute, flag):
 
 	timeObj = re.match(r'(\d{2}):(\d{2})', tmNewObj)
 	if (timeObj is None):
-		print code, "非法时间格式3：" +str(row['date'])+ ", 期望格式: HH:MM"
+		print(code, "非法时间格式3：" +str(row['date'])+ ", 期望格式: HH:MM")
 		return ''
 	hour = int(timeObj.group(1))
 	minute = int(timeObj.group(2))
@@ -144,7 +180,7 @@ def handle_k5_data(klist, code, trade_date, chk_price, type, tm_array):
 	'''
 	df_today = df.loc[df['date'].str.contains(str(trade_date))]
 	if len(df_today)<=0:
-		print code, trade_date, "No data"
+		print(code, trade_date, "No data")
 		#print "Not find data"
 		return
 
@@ -260,25 +296,18 @@ def get_zf_days(code, type, trade_date, cur_zdt, stk_list):
 			low = float(itemList[4])
 			val = float(itemList[8])
 			bZDT = 0
+			# 按当条K线日期获取当时的涨跌停阈值（历史规则变化）
+			zt_thr, dt_thr = _zdt_thresholds(code, itemList[0])
 			if type==1:
-				if code[:3] in G_LARGE_FLUC:
-					if (val>19.8 and high==close) or (high==low and val>2):
-						bZDT = 1
-				else:
-					if (val>9.8 and high==close) or (high==low and val>2):
-						bZDT = 1
-						#print val, itemList[0],high,close,low
+				if (val>zt_thr and high==close) or (high==low and val>2):
+					bZDT = 1
 				if bZDT==1:
 					count += 1
 					if high==low:
 						yzcount += 1
 			elif type==2:
-				if code[:3] in G_LARGE_FLUC:
-					if (val<-19.88 and low==close) or (high==low and val<-2):
-						bZDT = -1
-				else:
-					if (val<-9.88 and low==close) or (high==low and val<-2):
-						bZDT = -1
+				if (val<-dt_thr and low==close) or (high==low and val<-2):
+					bZDT = -1
 				if bZDT==-1:
 					count += 1
 					if high==low:
@@ -338,25 +367,18 @@ def get_zf_days(code, type, trade_date, cur_zdt, stk_list):
 			continue
 		#print index, trade_date, type, val
 		bZDT = 0
+		zt_thr, dt_thr = _zdt_thresholds(code, trade_date)
 		if type==1:
-			if code[:3] in G_LARGE_FLUC:
-				if (val>19.8 and high==close) or (high==low and val>2):
-					bZDT = 1
-			else:
-				if (val>9.8 and high==close) or (high==low and val>2):
-					bZDT = 1
+			if (val>zt_thr and high==close) or (high==low and val>2):
+				bZDT = 1
 			if bZDT==1:
 				count += 1
 				if high==low:
 					yzcount += 1
 				bflag = 1
 		elif type==2:
-			if code[:3] in G_LARGE_FLUC:
-				if (val<-19.88 and low==close) or (high==low and val<-2):
-					bZDT = 1
-			else:
-				if (val<-9.88 and low==close) or (high==low and val<-2):
-					bZDT = 1
+			if (val<-dt_thr and low==close) or (high==low and val<-2):
+				bZDT = 1
 			if bZDT==1:
 				count += 1
 				if high==low:
@@ -406,27 +428,17 @@ def check_pre_day_state(code, trade_date):
 			low = float(itemList[4])
 			val = float(itemList[8])
 			bZDT = 0
-			if code[:3] in G_LARGE_FLUC:
-				if (val>19.8 and high==close):
-					if (high==low and val>2):
-						desc = 'YZZT'
-					else:
-						desc = 'ZT'
-				elif (val<-19.8 and low==close):
-					if (high==low and val<-2):
-						desc = 'YZDT'
-					else:
-						desc = 'DT'
-			else:
-				if (val>9.8 and high==close):
-					if (high==low and val>2):
-						desc = 'YZZT'
-					else:
-						desc = 'ZT'
-				elif (val<-9.8 and low==close):
-					if (high==low and val<-2):
-						desc = 'YZDT'
-					else:
+			# 按当条K线日期获取当时的涨跌停阈值
+			zt_thr, dt_thr = _zdt_thresholds(code, itemList[0])
+			if (val>zt_thr and high==close):
+				if (high==low and val>2):
+					desc = 'YZZT'
+				else:
+					desc = 'ZT'
+			elif (val<-dt_thr and low==close):
+				if (high==low and val<-2):
+					desc = 'YZDT'
+				else:
 						desc = 'DT'
 		return desc
 	jstr = 'fsData1515847425760'
@@ -437,7 +449,7 @@ def check_pre_day_state(code, trade_date):
 	jslen = len(jstr)
 	content = content[(jslen+1):]
 	if len(content) < 30:
-		print "Warning, TuiShi?", code, trade_date
+		print("Warning, TuiShi?", code, trade_date)
 		return 'TUISHI'
 
 	#print code, content
@@ -474,7 +486,7 @@ def check_pre_day_state(code, trade_date):
 	#end if-else
 	
 	if preDayItem=='':
-		print "Not find pre day info"
+		print("Not find pre day info")
 		return 'ERROR'
 
 	itemObj = preDayItem.strip().split(',')
@@ -489,10 +501,8 @@ def check_pre_day_state(code, trade_date):
 	preItemObj = pre2DayItem.strip().split(',')
 	preClose = float(preItemObj[2])
 	
-	zt_price1 = preClose * 1.1
-	dt_price1 = preClose * 0.9
-	zt_price = spc_round2(zt_price1,2)
-	dt_price = spc_round2(dt_price1,2)
+	zt_pct, dt_pct, market = get_limit_pct(code, None, trade_date)
+	zt_price, dt_price = get_limit_price(preClose, zt_pct, dt_pct)
 
 	desc = ''
 	if close == zt_price:

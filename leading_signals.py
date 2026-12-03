@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from __future__ import print_function
 """
 事前视角分析: 在 4-7 起涨前 和 6-22 起跌前, 统计数据中能找到什么领先信号?
 关键: 只用拐点发生前可见的数据, 模拟"当时"的决策环境
@@ -176,7 +177,7 @@ def analyze_turning_point(name, peak_date, lookback_days, is_top):
 
 
 # ========== 分析 4-7 起涨 (见底反转) ==========
-s1 = analyze_turning_point("4-7 起涨", "2026-04-07", lookback_days=8, is_top=False)
+s1 = analyze_turning_point("4-7 起涨", "2026-0o4-07", lookback_days=8, is_top=False)
 
 # ========== 分析 6-22 起跌 (见顶回落) ==========
 s2 = analyze_turning_point("6-22 起跌", "2026-06-22", lookback_days=8, is_top=True)
@@ -187,7 +188,7 @@ out.append("两个拐点的对比验证: 哪些信号在两次都出现?")
 out.append("=" * 90)
 
 # 取两个拐点前 5 天的均值对比
-p1_idx = df[df["date"] == "2026-04-07"].index[0]
+p1_idx = df[df["date"] == "2026-0o4-07"].index[0]
 p2_idx = df[df["date"] == "2026-06-22"].index[0]
 pre1 = df.iloc[max(0, p1_idx - 5):p1_idx]
 pre2 = df.iloc[max(0, p2_idx - 5):p2_idx]
@@ -244,4 +245,4 @@ out.append("""
 
 with codecs.open(OUT, "w", "utf-8") as f:
     f.write("\n".join(out))
-print "Report written to", OUT
+print("Report written to", OUT)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -85,7 +86,7 @@ def analyse_lhb_content(filename, detailFile, curDate):
 		#for j in range(len(obj)):
 		#	print j,obj[j]
 		#break
-	print curDate
+	print(curDate)
 	print("ZHANG")
 	show_lhb_info(contObj, lstZhang)
 	print("ZHENFU")

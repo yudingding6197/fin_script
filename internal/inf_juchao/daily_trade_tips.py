@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 
 import sys
 import re
@@ -27,12 +28,12 @@ def fetch_jc_trade_tips(sdate, edate, lock=None):
 		year_end = date_str[:4]
 		fd = JUCHAO_PRE_FD + year_start
 		if not os.path.exists(fd):
-			print "Creat folder", fd
+			print("Creat folder", fd)
 			os.makedirs(fd)
 		if year_end!=year_start:
 			fd = JUCHAO_PRE_FD + year_end
 			if not os.path.exists(fd):
-				print "Creat folder", fd
+				print("Creat folder", fd)
 				os.makedirs(fd)
 	while startDt<=endDt:
 		date_str = startDt.strftime('%Y-%m-%d')
@@ -48,13 +49,10 @@ def fetch_jc_trade_tips(sdate, edate, lock=None):
 		#print 'daily_td', date_str, content
 		if content is None:
 			continue
-		file = open(fn, "w")
+		file = open(fn, "w", encoding='utf-8')
 		dict = json.loads(content)
-		str = json.dumps(dict['clusterSRTbTrade0112']['srTbTrade0112s'], ensure_ascii=False, indent=4)
-		str = str.encode('utf8')
-		file.write(str)
-		#file.write(json.dumps(dict['clusterSRTbTrade0112']['srTbTrade0112s'], ensure_ascii=False).encode('utf8'))
-		#json.dump(dict['clusterSRTbTrade0112']['srTbTrade0112s'], file, ensure_ascii=False)
+		s = json.dumps(dict['clusterSRTbTrade0112']['srTbTrade0112s'], ensure_ascii=False, indent=4)
+		file.write(s)
 		file.close()
 	return
 
@@ -68,7 +66,7 @@ def handle_tips_action(sdate, edate, single=0):
 	delta = endDt-startDt
 	allDays = delta.days
 	
-	#µ¥Ïß³Ì´¦Àí
+	#å•çº¿ç¨‹å¤„ç†
 	if single==1 or allDays<30:
 		#print "Use single thread"
 		fetch_jc_trade_tips(sdate, edate)
@@ -91,7 +89,7 @@ def handle_tips_action(sdate, edate, single=0):
 		#print sDt, eDt
 		thdStartDt = thdEndDt + datetime.timedelta(days=1)
 
-	#¿ÉÄÜ×îºó½áÊøÈÕÆÚ±ÈÊµ¼Ê½áÊøÈÕÆÚ¶à¼¸Ìì£¬Ìæ»»×îºóÈÕÆÚ
+	#å¯èƒ½æœ€åŽç»“æŸæ—¥æœŸæ¯”å®žé™…ç»“æŸæ—¥æœŸå¤šå‡ å¤©ï¼Œæ›¿æ¢æœ€åŽæ—¥æœŸ
 	if (thdEndDt-endDt).days>0:
 		eDt = fmt % (endDt.year, endDt.month, endDt.day)
 		endL[thrdNum-1] = eDt

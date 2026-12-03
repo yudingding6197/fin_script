@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import datetime
@@ -60,10 +61,9 @@ def ready_get_lhb_detail(filename, detailFile, curDate):
 		return
 	#print lhbDtlList
 	
-	file = open(detailFile,'w')
+	file = open(detailFile,'w', encoding='utf-8')
 	val = json.dumps(lhbDtlList,ensure_ascii=False)
-	#print(val)
-	file.write(val.encode('utf8'))
+	file.write(val)
 	file.close()
 
 #通过解析LHB summary，解析其中关键字是否在LHB全局变量中定义
@@ -95,7 +95,7 @@ def parse_lhb_summary_debug(filename, detailFile, curDate):
 			#print "Repeat", obj[0], obj[1]
 			pass
 
-		if obj[typeIdx] in g_LHB_desc.iterkeys():
+		if obj[typeIdx] in g_LHB_desc.keys():
 			#print i, g_LHB_desc[obj[typeIdx]], obj[0], obj[1], obj[typeIdx]
 			pass
 		else:
@@ -113,16 +113,16 @@ def parse_lhb_summary_debug(filename, detailFile, curDate):
 					elif origStr.find(u"涨幅偏离值")!=-1:
 						desc += "+"
 				#print obj[typeIdx], "---", desc
-				if desc not in g_LHB_desc.iterkeys():
+				if desc not in g_LHB_desc.keys():
 					if bTitle==0:
 						print(curDate)
 						bTitle=1
-					print i, obj[0], obj[1], obj[typeIdx]
+					print(i, obj[0], obj[1], obj[typeIdx])
 			else:
 				if bTitle==0:
 					print(curDate)
 					bTitle=1
-				print "===",i, obj[0], obj[1], obj[typeIdx]
+				print("===",i, obj[0], obj[1], obj[typeIdx])
 	return
 
 def fetch_dfcf_lhb_action(filepath, fileDetail, base_date):

@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import time, random, io
+from internal._py2shims import *
 import urllib2, gzip, StringIO, json
 
 
@@ -37,14 +38,14 @@ def em_listing_date(page=1, page_size=100):
             data = resp.read()
         except Exception as e:
             if LOOP_COUNT==2:
-                print "Error:", e
+                print("Error:", e)
             LOOP_COUNT += 1
             time.sleep(1)
             continue
         else:
             break
     if resp is None:
-        print "DFCF get listdate fail", curpage
+        print("DFCF get listdate fail", curpage)
         exit(1)
     # 4. 解压 gzip（服务器几乎必然返回 gzip）
     if resp.headers.get('Content-Encoding') == 'gzip':

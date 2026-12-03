@@ -1,17 +1,46 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
 import string
 import datetime
-import urllib2
+try:
+    import urllib2
+except ImportError:
+    import urllib.request as _ur_req
+    import urllib.error as _ur_err
+    class _RespShim:
+        def __init__(self, resp): self._r = resp
+        def read(self):
+            raw = self._r.read()
+            if isinstance(raw, bytes):
+                for e in ('utf-8', 'gbk'):
+                    try: raw = raw.decode(e); break
+                    except UnicodeDecodeError: pass
+                else: raw = raw.decode('utf-8', errors='replace')
+            return raw
+        def readlines(self):
+            data = self.read()
+            return data.splitlines() if isinstance(data, str) else data
+        def info(self): return self._r.info()
+        def geturl(self): return self._r.geturl()
+        def __getattr__(self, n): return getattr(self._r, n)
+    def _urlopen(*a, **kw):
+        return _RespShim(_ur_req.urlopen(*a, **kw))
+    class _urllib2_shim:
+        urlopen = staticmethod(_urlopen)
+        Request = staticmethod(_ur_req.Request)
+        HTTPError = _ur_err.HTTPError
+        URLError = _ur_err.URLError
+    urllib2 = _urllib2_shim()
 import zlib
 import pandas as pd
 from openpyxl import Workbook
 from openpyxl.reader.excel  import  load_workbook
 from xml.etree import ElementTree as ET
-from common import *
+from internal.common import *
 from decimal import Decimal
 import platform
 import ctypes
@@ -44,47 +73,47 @@ class statisticsItem:
 	s_yzdt = 0
 	s_cxzt = 0
 	s_cxdt = 0
-	s_open_zt = 0		#ÕÇÍ£¿ªÅÌ
-	s_close_zt = 0		#ÕÇÍ£¿ªÅÌ¸ö¹ÉÊÕÅÌÈÔÕÇÍ£
-	s_open_T_zt = 0		#ÕÇÍ£¿ªÅÌ¸ö¹ÉÊÕÅÌÈÔÕÇÍ££¬·ÇÒ»×Ö
-	s_zt_o_gt_c = 0		#´¥¼°ÕÇÍ£,¿ªÅÌ¼Û¸ßÓÚÊÕÅÌ¼Û
-	s_dk_zt = 0			#¿ªÅÌÕÇÍ££¬ÊÕÅÌ´ò¿ªÕÇÍ£
-	s_open_dt = 0		#µøÍ£¿ªÅÌ
+	s_open_zt = 0		#æ¶¨åœå¼€ç›˜
+	s_close_zt = 0		#æ¶¨åœå¼€ç›˜ä¸ªè‚¡æ”¶ç›˜ä»æ¶¨åœ
+	s_open_T_zt = 0		#æ¶¨åœå¼€ç›˜ä¸ªè‚¡æ”¶ç›˜ä»æ¶¨åœï¼Œéä¸€å­—
+	s_zt_o_gt_c = 0		#è§¦åŠæ¶¨åœ,å¼€ç›˜ä»·é«˜äºæ”¶ç›˜ä»·
+	s_dk_zt = 0			#å¼€ç›˜æ¶¨åœï¼Œæ”¶ç›˜æ‰“å¼€æ¶¨åœ
+	s_open_dt = 0		#è·Œåœå¼€ç›˜
 	s_st_yzzt = 0
 	s_st_yzdt = 0
 	s_cx_yz = 0
 	s_non_cx_yz = 0
-	s_open_sz = 0		#¿ªÅÌÉÏÕÇ
-	s_open_xd = 0		#¿ªÅÌÏÂµø
-	s_open_pp = 0		#¿ªÅÌÆ½ÅÌ
-	s_open_dz = 0		#¿ªÅÌ´óÕÇ
-	s_open_dd = 0		#¿ªÅÌ´óµø
-	s_close_sz = 0		#ÊÕÅÌÉÏÕÇ
-	s_close_xd = 0		#ÊÕÅÌÏÂµø
-	s_close_pp = 0		#ÊÕÅÌÆ½ÅÌ
-	s_close_dz = 0		#ÊÕÅÌ´óÕÇ
-	s_close_dd = 0		#ÊÕÅÌ´óµø
-	s_high_zf = 0		#×î¸ßÕÇ·ù
-	s_low_df = 0		#×îµÍµø·ù
-	s_cx_yzzt = 0		#´ÎĞÂYZZT
-	s_open_dt_dk = 0	#¿ªÅÌµøÍ£´ò¿ª
-	s_new = 0			#ÉÏÊĞĞÂ¹É
-	s_total = 0			#×Ü¼ÆËùÓĞ½»Ò×Æ±
-	s_sw_zt = 0			#ÉÏÎçZT
-	s_xw_zt = 0			#ÏÂÎçZT
-	lst_kd = []			#¿Óµù¸ö¹É
-	lst_nb = []			#NB£¬Õñ·ù´ó¶øÇÒÕÇ·ù´ó
-	lst_zt_nb = []			#NB£¬Õñ·ù´ó¶øÇÒÕÇ·ù´ó£¬ÇÒZT
-	lst_non_zt_nb = []		#NB£¬Õñ·ù´ó¶øÇÒÕÇ·ù´ó£¬·ÇZT
-	lst_jc = []			#¾Â²ËÁË£¬ÑÏÖØ¿ÓÈË
-	lst_dt_jc = []			#JC£¬Õñ·ù´ó¶øÇÒµø·ù´ó£¬ÇÒZT
-	lst_non_dt_jc = []		#JC£¬Õñ·ù´ó¶øÇÒµø·ù´ó£¬·ÇZT
-	lst_non_yzcx_zt = []		#·Ç´ÎĞÂÕÇÍ£
-	lst_non_yzcx_yzzt = []		#·Ç´ÎĞÂÒ»×ÖÕÇÍ£
-	lst_non_yzcx_zthl = []		#·Ç´ÎĞÂÕÇÍ£»ØÂä
-	lst_dt = []					#µøÍ£
-	lst_yzdt = []				#YZµøÍ£
-	lst_dtft = []				#µøÍ£·´µ¯
+	s_open_sz = 0		#å¼€ç›˜ä¸Šæ¶¨
+	s_open_xd = 0		#å¼€ç›˜ä¸‹è·Œ
+	s_open_pp = 0		#å¼€ç›˜å¹³ç›˜
+	s_open_dz = 0		#å¼€ç›˜å¤§æ¶¨
+	s_open_dd = 0		#å¼€ç›˜å¤§è·Œ
+	s_close_sz = 0		#æ”¶ç›˜ä¸Šæ¶¨
+	s_close_xd = 0		#æ”¶ç›˜ä¸‹è·Œ
+	s_close_pp = 0		#æ”¶ç›˜å¹³ç›˜
+	s_close_dz = 0		#æ”¶ç›˜å¤§æ¶¨
+	s_close_dd = 0		#æ”¶ç›˜å¤§è·Œ
+	s_high_zf = 0		#æœ€é«˜æ¶¨å¹…
+	s_low_df = 0		#æœ€ä½è·Œå¹…
+	s_cx_yzzt = 0		#æ¬¡æ–°YZZT
+	s_open_dt_dk = 0	#å¼€ç›˜è·Œåœæ‰“å¼€
+	s_new = 0			#ä¸Šå¸‚æ–°è‚¡
+	s_total = 0			#æ€»è®¡æ‰€æœ‰äº¤æ˜“ç¥¨
+	s_sw_zt = 0			#ä¸ŠåˆZT
+	s_xw_zt = 0			#ä¸‹åˆZT
+	lst_kd = []			#å‘çˆ¹ä¸ªè‚¡
+	lst_nb = []			#NBï¼ŒæŒ¯å¹…å¤§è€Œä¸”æ¶¨å¹…å¤§
+	lst_zt_nb = []			#NBï¼ŒæŒ¯å¹…å¤§è€Œä¸”æ¶¨å¹…å¤§ï¼Œä¸”ZT
+	lst_non_zt_nb = []		#NBï¼ŒæŒ¯å¹…å¤§è€Œä¸”æ¶¨å¹…å¤§ï¼ŒéZT
+	lst_jc = []			#éŸ­èœäº†ï¼Œä¸¥é‡å‘äºº
+	lst_dt_jc = []			#JCï¼ŒæŒ¯å¹…å¤§è€Œä¸”è·Œå¹…å¤§ï¼Œä¸”ZT
+	lst_non_dt_jc = []		#JCï¼ŒæŒ¯å¹…å¤§è€Œä¸”è·Œå¹…å¤§ï¼ŒéZT
+	lst_non_yzcx_zt = []		#éæ¬¡æ–°æ¶¨åœ
+	lst_non_yzcx_yzzt = []		#éæ¬¡æ–°ä¸€å­—æ¶¨åœ
+	lst_non_yzcx_zthl = []		#éæ¬¡æ–°æ¶¨åœå›è½
+	lst_dt = []					#è·Œåœ
+	lst_yzdt = []				#YZè·Œåœ
+	lst_dtft = []				#è·Œåœåå¼¹
 	def __init__(self):
 		self.s_zt = 0
 		self.s_dt = 0
@@ -150,7 +179,7 @@ def spc_round(value,bit):
 	rd_val = float(j)/100
 	return rd_val
 
-#´ÓÎÄ¼şÖĞ¶ÁÈ¡Ä³Ò»ÌìÊÇ·ñÊÇ½»Ò×ÈÕ
+#ä»æ–‡ä»¶ä¸­è¯»å–æŸä¸€å¤©æ˜¯å¦æ˜¯äº¤æ˜“æ—¥
 def init_trade_obj():
 	global trade_data
 	trade_data = pd.read_csv("internal/trade_holiday.csv")
@@ -160,20 +189,20 @@ def get_trade_obj():
 
 def chk_holiday(date):
 	'''
-	ÅĞ¶ÏÊÇ·ñÎª½»Ò×ÈÕ£¬·µ»ØTrue or False
+	åˆ¤æ–­æ˜¯å¦ä¸ºäº¤æ˜“æ—¥ï¼Œè¿”å›True or False
 	'''
 	df = get_trade_obj()
 	if df is None:
-		print "Error: Not get trade Object from file"
+		print("Error: Not get trade Object from file")
 		return False
 	holiday = df[df.isOpen == 0]['calendarDate'].values
 	if isinstance(date, str):
 		tsToday = datetime.datetime.strptime(date, '%Y-%m-%d')
 	else:
-		print "Error: not string type", type(date)
+		print("Error: not string type", type(date))
 		return False
 
-	#È¥µôÔÂºÍÈÕÇ°ÃæµÄ'0'
+	#å»æ‰æœˆå’Œæ—¥å‰é¢çš„'0'
 	obj = re.match(r'^(\d{4})-(\d{2})-(\d{2})', date)
 	year = int(obj.group(1))
 	month = int(obj.group(2))
@@ -187,7 +216,7 @@ def chk_holiday(date):
 	else:
 		return False
 
-#×¼±¸ÔÚµÚÒ»Ò³²åÈë³É½»Êı¾İ£¬ÔÚµÚÒ»´Î³öÏÖvol_arrayµÄµØ·½
+#å‡†å¤‡åœ¨ç¬¬ä¸€é¡µæ’å…¥æˆäº¤æ•°æ®ï¼Œåœ¨ç¬¬ä¸€æ¬¡å‡ºç°vol_arrayçš„åœ°æ–¹
 MAX_COL = 15
 vol_array = [30, 60, 100, 200, 300, 500]
 
@@ -202,13 +231,13 @@ def get_range(c_volumn, vol_array):
 			return i
 	return -1
 
-#Âú×ãÌõ¼şµÄrow£¬Ìí¼ÓÊı¾İ
+#æ»¡è¶³æ¡ä»¶çš„rowï¼Œæ·»åŠ æ•°æ®
 def update_row_data(ws, f):
 	if ws.max_column!=MAX_COL:
-		print "Warning: Check the column:", f, ws.max_column
+		print("Warning: Check the column:", f, ws.max_column)
 		return
 	if ws.max_row < 2:
-		print "Warning: max row less than 2>", f, ws.max_column
+		print("Warning: max row less than 2>", f, ws.max_column)
 		return
 
 	marked = [0, 0, 0, 0, 0, 0]
@@ -224,7 +253,7 @@ def update_row_data(ws, f):
 		fin_list.append(round(item, 2))
 	#print fin_list
 
-	#ÕÒµ½·ûºÏÌõ¼şµÄrow£¬²¢¼ÇÂ¼ĞĞºÅ
+	#æ‰¾åˆ°ç¬¦åˆæ¡ä»¶çš„rowï¼Œå¹¶è®°å½•è¡Œå·
 	for index in range(2, ws.max_row):
 		c_volumn = ws.cell(row=index, column=5).value
 		pos = get_range(c_volumn, vol_array)
@@ -232,7 +261,7 @@ def update_row_data(ws, f):
 			continue
 		if marked[pos]==0:
 			marked[pos]=index
-	#×îºóÒ»ĞĞ¼ÓÉÏÊı¾İ£¬Èç¹û×îºóÒ»ĞĞvolÌ«Ğ¡£¬»¹¼ÓÉÏ>vol_array[0]µÄĞĞ
+	#æœ€åä¸€è¡ŒåŠ ä¸Šæ•°æ®ï¼Œå¦‚æœæœ€åä¸€è¡Œvolå¤ªå°ï¼Œè¿˜åŠ ä¸Š>vol_array[0]çš„è¡Œ
 	mx_row = ws.max_row
 	marked.append(mx_row)
 	if ws.cell(row=mx_row, column=5).value<vol_array[0]:
@@ -256,33 +285,33 @@ def update_row_data(ws, f):
 			ws[cell] = item
 	# update_row_data END
 
-#Í¨¹ıxml½âÎöÊı×éĞÅÏ¢
+#é€šè¿‡xmlè§£ææ•°ç»„ä¿¡æ¯
 def print_node(node):
-	'''´òÓ¡½áµã»ù±¾ĞÅÏ¢'''
-	print "=============================================="
-	print "node.attrib:%s" % node.attrib
-	if node.attrib.has_key("id") is True:
-		print "node.attrib['id']:%s" % node.attrib['id']
-	print "node.tag:%s" % node.tag
-	print "node.text:%s" % node.text
+	'''æ‰“å°ç»“ç‚¹åŸºæœ¬ä¿¡æ¯'''
+	print("==============================================")
+	print("node.attrib:%s" % node.attrib)
+	if "id" in node.attrib:
+		print("node.attrib['id']:%s" % node.attrib['id'])
+	print("node.tag:%s" % node.tag)
+	print("node.text:%s" % node.text)
 
-#½âÎöXMLÎÄ¼ş£¬»ñÈ¡ÎªÃ¿¸ö¸ö¹É¶¨ÒåµÄ´óµ¥Êı×é
+#è§£æXMLæ–‡ä»¶ï¼Œè·å–ä¸ºæ¯ä¸ªä¸ªè‚¡å®šä¹‰çš„å¤§å•æ•°ç»„
 def get_data_array(code, xmlfile):
 	try:
 		tree = ET.parse(xmlfile)
 		root = tree.getroot()
-	except Exception, e: 
-		print "Parse file fail:", xmlfile
+	except Exception as e: 
+		print("Parse file fail:", xmlfile)
 		return ""
 	lst_node = root.getiterator("code")
 	for node in lst_node:
 		#print_node(node)
-		if node.attrib.has_key("id") is False:
+		if "id" not in node.attrib:
 			continue
 		id = node.attrib['id']
 		if id!=code:
 			continue
-		#ÕÒ³ö½ÚµãµÄ×Ó½Úµã
+		#æ‰¾å‡ºèŠ‚ç‚¹çš„å­èŠ‚ç‚¹
 		for child in node.getchildren():
 			#print child.tag,':',child.text
 			if child.tag=='array':
@@ -292,7 +321,7 @@ def get_data_array(code, xmlfile):
 def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 	todayUrl = "http://hq.sinajs.cn/list=" + code
 	#if Handle_Mid==0:
-	#	print "Message: Ignore ÖĞĞÔÅÌ"
+	#	print "Message: Ignore ä¸­æ€§ç›˜"
 
 	if not os.path.isdir(prepath):
 		os.makedirs(prepath)
@@ -305,7 +334,7 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 	for i in range(0,arrlen):
 		obj = fitItem(int(volObj[i]))
 		dataObj.append(obj)
-	#¼ì²éÊµÊ±¼ÇÂ¼£¬ÊÇ·ñ³öÏÖ´óµ¥
+	#æ£€æŸ¥å®æ—¶è®°å½•ï¼Œæ˜¯å¦å‡ºç°å¤§å•
 	check_vol1 = int(volObj[1])
 	check_vol2 = int(volObj[3])
 	Large_Volume = int(volObj[arrlen-1])*2
@@ -324,7 +353,7 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 		filename = '%s_%02d-%02d' %(filename, cur.hour, cur.minute)
 		bGetToday = 1
 	else:
-		#¼ì²éÎÄ¼şÊÇ·ñ´æÔÚ
+		#æ£€æŸ¥æ–‡ä»¶æ˜¯å¦å­˜åœ¨
 		filexlsx = prepath +filename+ '.xlsx'
 		if os.path.exists(filexlsx) and replace==0:
 			#print "File Exist at:", filexlsx
@@ -339,12 +368,12 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 			stockData = urllib2.urlopen(req, timeout=5).read()
 		except:
 			loginfo(1)
-			print todayUrl, " request timeout"
+			print(todayUrl, " request timeout")
 			return -1
 		else:
 			stockObj = stockData.split(',')
 			if len(stockObj)<10:
-				print code, ": No trade data"
+				print(code, ": No trade data")
 				return -1
 
 			closePrice = float(stockObj[3])
@@ -356,7 +385,7 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 			exVolume = int(stockObj[8])/100
 			exAmount = float(stockObj[9])
 			if closePrice==0.0 and highPrice==0.0:
-				print code, ": Today TingPai ?"
+				print(code, ": Today TingPai ?")
 				return -1
 			f1 = '%02.02f'%( ((closePrice-lastClsPrice)/lastClsPrice)*100 )
 			exFluc = float(f1)
@@ -374,7 +403,7 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 	if addcsv==1:
 		filecsv = prepath + filename + '.csv'
 		fcsv = open(filecsv, 'w')
-		strline = '³É½»Ê±¼ä,³É½»¼Û,ÕÇµø·ù,¼Û¸ñ±ä¶¯,³É½»Á¿,³É½»¶î,ĞÔÖÊ'
+		strline = 'æˆäº¤æ—¶é—´,æˆäº¤ä»·,æ¶¨è·Œå¹…,ä»·æ ¼å˜åŠ¨,æˆäº¤é‡,æˆäº¤é¢,æ€§è´¨'
 		fcsv.write(strline)
 		fcsv.write("\n")
 
@@ -382,16 +411,16 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 	# grab the active worksheet
 	ws = wb.active
 
-	strline = u'³É½»Ê±¼ä,³É½»¼Û,ÕÇµø·ù,¼Û¸ñ±ä¶¯,³É½»Á¿,³É½»¶î,ĞÔÖÊ,ÊÕÅÌ¼Û,ÕÇµø·ù,Ç°ÊÕ¼Û,¿ªÅÌ¼Û,×î¸ß¼Û,×îµÍ¼Û,³É½»Á¿,³É½»¶î'
+	strline = u'æˆäº¤æ—¶é—´,æˆäº¤ä»·,æ¶¨è·Œå¹…,ä»·æ ¼å˜åŠ¨,æˆäº¤é‡,æˆäº¤é¢,æ€§è´¨,æ”¶ç›˜ä»·,æ¶¨è·Œå¹…,å‰æ”¶ä»·,å¼€ç›˜ä»·,æœ€é«˜ä»·,æœ€ä½ä»·,æˆäº¤é‡,æˆäº¤é¢'
 	strObj = strline.split(u',')
 	ws.append(strObj)
 
 	stockInfo = []
-	#Ã¿Ò»Ò³µÄÊı¾İ£¬Èç¹ûÕÒµ½Æ¥ÅäÊı¾İÔòÉèÖÃÎª1£»½â¾öÓĞÊ±ºòÒ³ÃæÓĞÊı¾İµ«ÊÇÊÕ²»µ½£¬
-	#countÎª0£¬ÖØĞÂ¼ÓÔØ³¢ÊÔÔÙ´Î»ñÈ¡£»Èç¹û½âÎöµ½Êı¾İµÄÒ³Ãæ£¬Èç¹ûcountÎª0¾Í²»ÔÙ¼ÌĞø½âÎöÊı¾İ
+	#æ¯ä¸€é¡µçš„æ•°æ®ï¼Œå¦‚æœæ‰¾åˆ°åŒ¹é…æ•°æ®åˆ™è®¾ç½®ä¸º1ï¼›è§£å†³æœ‰æ—¶å€™é¡µé¢æœ‰æ•°æ®ä½†æ˜¯æ”¶ä¸åˆ°ï¼Œ
+	#countä¸º0ï¼Œé‡æ–°åŠ è½½å°è¯•å†æ¬¡è·å–ï¼›å¦‚æœè§£æåˆ°æ•°æ®çš„é¡µé¢ï¼Œå¦‚æœcountä¸º0å°±ä¸å†ç»§ç»­è§£ææ•°æ®
 	matchDataFlag = 0
 	excecount = 0
-	#±£´æ9:30×óÓÒµÄ´óµ¥ºÍÊµÊ±¸½½üµÄ´óµ¥
+	#ä¿å­˜9:30å·¦å³çš„å¤§å•å’Œå®æ—¶é™„è¿‘çš„å¤§å•
 	savedTrasData = []
 	savedTrasData2 = []
 	largeTrasData = []
@@ -401,14 +430,14 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 	if len(code)==8:
 		curcode = code[2:8]
 
-	#ÀúÊ·µ±ÌìĞĞÇéÊı¾İÍ¨¹ı´Ë·½·¨»ñµÃ
+	#å†å²å½“å¤©è¡Œæƒ…æ•°æ®é€šè¿‡æ­¤æ–¹æ³•è·å¾—
 	if bhist==1:
 		df = ts.get_hist_data(curcode, start=qdate, end=qdate)
 		if df is None or df.empty or len(df)!=1:
 			if chk_holiday(qdate) is False:
-				print qdate, ": No data"
+				print(qdate, ": No data")
 			else:
-				print qdate, "is holiday or weekend"
+				print(qdate, "is holiday or weekend")
 			return -1
 		#print qdate, df
 		for index,row in df.iterrows():
@@ -443,18 +472,18 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 			if bhist==2:
 				get_api = 0
 			excecount += 1
-			print "Get data from source '%s' fail in %s" %(dtsrc[dtidx], qdate)
+			print("Get data from source '%s' fail in %s" %(dtsrc[dtidx], qdate))
 			dtidx += 1
 			continue;
 		else:
 			break;
 
-	#³¢ÊÔ3´Î£¬¼ì²é½á¹û
+	#å°è¯•3æ¬¡ï¼Œæ£€æŸ¥ç»“æœ
 	if df is None:
-		print qdate, ": None Object"
+		print(qdate, ": None Object")
 		return -1
 	if df.size==18:
-		print qdate, ": Fail to get data"
+		print(qdate, ": Fail to get data")
 		return -1
 
 	lastTime=''
@@ -462,7 +491,7 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 	for index,row in df.iterrows():
 		curtime = row['time']
 		curvol = int(row['volume'])
-		#¼ì²é2ÌõÊı¾İÊÇ·ñÖØ¸´£¬Å¼¶û·¢ÏÖ»áÓĞÖØ¸´
+		#æ£€æŸ¥2æ¡æ•°æ®æ˜¯å¦é‡å¤ï¼Œå¶å°”å‘ç°ä¼šæœ‰é‡å¤
 		if lastTime!='':
 			if lastTime==curtime:
 				if lastvol==curvol:
@@ -495,17 +524,17 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 			bAddVolumn = 0
 
 		stateStr = state
-		st_buy = 'ÂòÅÌ'.decode('gbk')
-		st_sell = 'ÂôÅÌ'.decode('gbk')
-		st_mid = 'ÖĞĞÔÅÌ'.decode('gbk')
+		st_buy = 'ä¹°ç›˜'.decode('gbk')
+		st_sell = 'å–ç›˜'.decode('gbk')
+		st_mid = 'ä¸­æ€§ç›˜'.decode('gbk')
 		if cmp(state, st_sell)==0:
 			if bAddVolumn==1:
 				handle_volumn(volume, dataObj, 2)
-			stateStr = 'SELLÂôÅÌ'.decode('gbk')
+			stateStr = 'SELLå–ç›˜'.decode('gbk')
 		elif cmp(state, st_buy)==0:
 			if bAddVolumn==1:
 				handle_volumn(volume, dataObj, 1)
-		#Ä¿Ç°ÖĞĞÔÅÌÃ»ÓĞ´¦Àí
+		#ç›®å‰ä¸­æ€§ç›˜æ²¡æœ‰å¤„ç†
 		elif cmp(state, st_mid)==0:
 			if bAddVolumn==1:
 				ret = handle_middle_volumn(volume, dataObj, curtime, fluctuate, 0)
@@ -551,18 +580,18 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 				ws[cell] = flct
 			if bGetToday==1:
 				if flct > 0:
-					stateStr = 'ÂòÅÌ'.decode('gbk')
+					stateStr = 'ä¹°ç›˜'.decode('gbk')
 				elif flct < 0:
-					stateStr = 'SELLÂôÅÌ'.decode('gbk')
+					stateStr = 'SELLå–ç›˜'.decode('gbk')
 				else:
-					stateStr = 'ÖĞĞÔÅÌ'.decode('gbk')
+					stateStr = 'ä¸­æ€§ç›˜'.decode('gbk')
 				if state == '0':
 					cell = 'G' + str(row)
 					ws[cell] = stateStr
 
-		#½«¿ªÊ¼ºÍ×îºó³É½»Êı¾İ±£´æ
-		#ÊµÊ±µÄ×îĞÂ´óµ¥£¬±£´æÔÚsavedTrasData
-		#9:30×óÓÒµÄ´óµ¥£¬±£´æÔÚsavedTrasData1
+		#å°†å¼€å§‹å’Œæœ€åæˆäº¤æ•°æ®ä¿å­˜
+		#å®æ—¶çš„æœ€æ–°å¤§å•ï¼Œä¿å­˜åœ¨savedTrasData
+		#9:30å·¦å³çš„å¤§å•ï¼Œä¿å­˜åœ¨savedTrasData1
 		bSaveFlag = 0
 		if (totalline==1 or (totalline<4 and curvol>check_vol1)):
 			bSaveFlag = 1
@@ -582,7 +611,7 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 		elif bSaveFlag==2:
 			savedTrasData2.append(rowData)
 
-		#Ôö¼Ó´óµ¥³É½»¼ÇÂ¼
+		#å¢åŠ å¤§å•æˆäº¤è®°å½•
 		if (curvol>=Large_Volume):
 			rowData = []
 			rowData.append(curtime)
@@ -594,7 +623,7 @@ def ts_handle_data(addcsv, prepath, bhist, url, code, qdate, replace, sarr):
 			rowData.append(s1)
 			largeTrasData.append(rowData)
 
-	#½«µ±ÌìµÄÊı¾İÔÚSheetÒ³Ãæ¸üĞÂ
+	#å°†å½“å¤©çš„æ•°æ®åœ¨Sheeté¡µé¢æ›´æ–°
 	ascid = 72
 	row2 = 2
 	if ((bhist==0 or bhist==2) and todayDataLen>0):
@@ -653,8 +682,8 @@ def ts_analyze_data(url, code, sarr, priceList, contPrice):
 	Large_Volume = int(volObj[arrlen-1])*2
 
 	totalline = 0
-	#¿ÉÄÜÊı¾İÔÚ²»Í¬µÄÒ³Ãæ£¬Í¬Ê±´æÔÚ£¬ÕâÊÇÖØ¸´Êı¾İĞèÒª¹ıÂËÖØ¸´½á¹û
-	#»¹¿ÉÄÜÏàÍ¬Ê±¼ä£¬²úÉú¶à¸ö³É½»Á¿£¬ĞèÒª¶¼±£Áô
+	#å¯èƒ½æ•°æ®åœ¨ä¸åŒçš„é¡µé¢ï¼ŒåŒæ—¶å­˜åœ¨ï¼Œè¿™æ˜¯é‡å¤æ•°æ®éœ€è¦è¿‡æ»¤é‡å¤ç»“æœ
+	#è¿˜å¯èƒ½ç›¸åŒæ—¶é—´ï¼Œäº§ç”Ÿå¤šä¸ªæˆäº¤é‡ï¼Œéœ€è¦éƒ½ä¿ç•™
 	lasttime = ''
 	lastvol = 0
 	pageFtime = ''
@@ -667,22 +696,22 @@ def ts_analyze_data(url, code, sarr, priceList, contPrice):
 
 	cur=datetime.datetime.now()
 
-	strline = u'³É½»Ê±¼ä,³É½»¼Û,ÕÇµø·ù,¼Û¸ñ±ä¶¯,³É½»Á¿,³É½»¶î,ĞÔÖÊ,ÊÕÅÌ¼Û,ÕÇµø·ù,Ç°ÊÕ¼Û,¿ªÅÌ¼Û,×î¸ß¼Û,×îµÍ¼Û,³É½»Á¿,³É½»¶î'
+	strline = u'æˆäº¤æ—¶é—´,æˆäº¤ä»·,æ¶¨è·Œå¹…,ä»·æ ¼å˜åŠ¨,æˆäº¤é‡,æˆäº¤é¢,æ€§è´¨,æ”¶ç›˜ä»·,æ¶¨è·Œå¹…,å‰æ”¶ä»·,å¼€ç›˜ä»·,æœ€é«˜ä»·,æœ€ä½ä»·,æˆäº¤é‡,æˆäº¤é¢'
 	strObj = strline.split(u',')
-	#dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(ÂôÅÌ|ÂòÅÌ|ÖĞĞÔÅÌ)\D')
+	#dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th><h\d+>(å–ç›˜|ä¹°ç›˜|ä¸­æ€§ç›˜)\D')
 	dtlRe = re.compile(r'\D+(\d{2}:\d{2}:\d{2})\D+(\d+.\d{1,2})</td><td>(\+?-?\d+.\d+%)\D+(--|\+\d+.\d+|-\d+.\d+)\D+(\d+)</td><td>([\d,]+)</td><th>(.*)\D')
 	frameRe = re.compile(r'.*name=\"list_frame\" src=\"(.*)\" frameborder')
-	keyw = 'ÊÕÅÌ¼Û|ÕÇµø·ù|Ç°ÊÕ¼Û|¿ªÅÌ¼Û|×î¸ß¼Û|×îµÍ¼Û|³É½»Á¿|³É½»¶î'
+	keyw = 'æ”¶ç›˜ä»·|æ¶¨è·Œå¹…|å‰æ”¶ä»·|å¼€ç›˜ä»·|æœ€é«˜ä»·|æœ€ä½ä»·|æˆäº¤é‡|æˆäº¤é¢'
 	infoRe = re.compile(r'\D+('+keyw+').*>(\+?-?\d+\.\d+)')
 	excecount = 0
 	stockInfo = []
 	reloadUrl = 0
 	noDataFlag = 0
-	noDataKey = "¸Ã¹ÉÆ±Ã»ÓĞ½»Ò×Êı¾İ"
+	noDataKey = "è¯¥è‚¡ç¥¨æ²¡æœ‰äº¤æ˜“æ•°æ®"
 	notTrasFlag = 0
-	notTrasKey = "ÊäÈëµÄÈÕÆÚÎª·Ç½»Ò×ÈÕÆÚ"
-	#Ã¿Ò»Ò³µÄÊı¾İ£¬Èç¹ûÕÒµ½Æ¥ÅäÊı¾İÔòÉèÖÃÎª1£»½â¾öÓĞÊ±ºòÒ³ÃæÓĞÊı¾İµ«ÊÇÊÕ²»µ½£¬
-	#countÎª0£¬ÖØĞÂ¼ÓÔØ³¢ÊÔÔÙ´Î»ñÈ¡£»Èç¹û½âÎöµ½Êı¾İµÄÒ³Ãæ£¬Èç¹ûcountÎª0¾Í²»ÔÙ¼ÌĞø½âÎöÊı¾İ
+	notTrasKey = "è¾“å…¥çš„æ—¥æœŸä¸ºéäº¤æ˜“æ—¥æœŸ"
+	#æ¯ä¸€é¡µçš„æ•°æ®ï¼Œå¦‚æœæ‰¾åˆ°åŒ¹é…æ•°æ®åˆ™è®¾ç½®ä¸º1ï¼›è§£å†³æœ‰æ—¶å€™é¡µé¢æœ‰æ•°æ®ä½†æ˜¯æ”¶ä¸åˆ°ï¼Œ
+	#countä¸º0ï¼Œé‡æ–°åŠ è½½å°è¯•å†æ¬¡è·å–ï¼›å¦‚æœè§£æåˆ°æ•°æ®çš„é¡µé¢ï¼Œå¦‚æœcountä¸º0å°±ä¸å†ç»§ç»­è§£ææ•°æ®
 	matchDataFlag = 0
 	i = 1
 	lineCount = 0
@@ -697,15 +726,15 @@ def ts_analyze_data(url, code, sarr, priceList, contPrice):
 	bAlert = 0
 	bLastAlert = 0
 
-	st_buy = 'ÂòÅÌ'.decode('gbk')
-	st_sell = 'ÂôÅÌ'.decode('gbk')
-	st_mid = 'ÖĞĞÔÅÌ'.decode('gbk')
+	st_buy = 'ä¹°ç›˜'.decode('gbk')
+	st_sell = 'å–ç›˜'.decode('gbk')
+	st_mid = 'ä¸­æ€§ç›˜'.decode('gbk')
 
-	#ÁÙÊ±´¦Àí·½°¸£¬¶Ô¹úÕ®Äæ»Ø¹º
+	#ä¸´æ—¶å¤„ç†æ–¹æ¡ˆï¼Œå¯¹å›½å€ºé€†å›è´­
 	head5 = code[0:5]
 	bBigChange = (cmp(head5, "sz131")==0) or (cmp(head5, "sh204")==0)
 
-	#»ñÈ¡µ±ÌìËùÓĞ·Ö±Ê½»Ò×
+	#è·å–å½“å¤©æ‰€æœ‰åˆ†ç¬”äº¤æ˜“
 	curcode=code
 	if len(code)==8:
 		curcode=code[2:8]
@@ -722,13 +751,13 @@ def ts_analyze_data(url, code, sarr, priceList, contPrice):
 		if df.size>0:
 			break
 
-	print ""
-	#³¢ÊÔ3´Î£¬¼ì²é½á¹û
+	print("")
+	#å°è¯•3æ¬¡ï¼Œæ£€æŸ¥ç»“æœ
 	if df is None:
-		print curcode, ": None Object"
+		print(curcode, ": None Object")
 		return -1
 	if df.size==0:
-		print curcode, ": Fail to get today ticks"
+		print(curcode, ": Fail to get today ticks")
 		return -1
 
 	for index,row in df.iterrows():
@@ -752,14 +781,14 @@ def ts_analyze_data(url, code, sarr, priceList, contPrice):
 		if (ret==-1):
 			continue
 		if (curprice=="0.00") or (fluctuate=="-100.00%"):
-			print "page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3))
+			print("page(%d) Price(%s) or range(%s) is invalid value"%(i, key.group(2), key.group(3)))
 			continue
 		if (hour==9 and minute<=20) or (hour==15 and minute>1):
 			count += 1
 			continue
 
 		if curvol>Large_Volume:
-			#¼ÇÂ¼³É½»Ê±¼ä£¬ÅĞ¶Ï·ÀÖ¹Êı¾İÖØ¸´
+			#è®°å½•æˆäº¤æ—¶é—´ï¼Œåˆ¤æ–­é˜²æ­¢æ•°æ®é‡å¤
 			bFind = 0
 			for k in range(0, len(Large_Vol_Time)):
 				if (curtime==Large_Vol_Time[k]):
@@ -775,7 +804,7 @@ def ts_analyze_data(url, code, sarr, priceList, contPrice):
 				elif state==st_mid:
 					sv = 'M'
 
-				#15·ÖÖÓÄÚµÄ´óµ¥
+				#15åˆ†é’Ÿå†…çš„å¤§å•
 				bMatch = time_range(firstHour, firstMinute, hour, minute, 15)
 				if bMatch==1:
 					if not bBigChange:
@@ -803,7 +832,7 @@ def ts_analyze_data(url, code, sarr, priceList, contPrice):
 							tmpContPrice.append(curvol)
 			bAlert = handle_last_price(tmpContPrice, contPrice)
 			if bLastAlert==1 and bAlert==0:
-				print "Price=", contPrice
+				print("Price=", contPrice)
 				totalVol = 0
 				contPriceLen = len(contPrice)
 				for k in range(0, contPriceLen):
@@ -836,8 +865,8 @@ def list_stock_news(code, curdate, file):
 	for index,row in df.iterrows():
 		if index>1:
 			break
-		print row['date'],row['title']
-	print ''
+		print(row['date'],row['title'])
+	print('')
 
 def list_latest_news(codeArray, curdate):
 	cur_dt = datetime.datetime.strptime(curdate, '%Y-%m-%d').date()
@@ -849,7 +878,7 @@ def list_latest_news(codeArray, curdate):
 			news_dt = datetime.datetime.strptime(row['date'], '%Y-%m-%d').date()
 			delta = cur_dt-news_dt
 			if delta.days<=0:
-				print "==================================="
+				print("===================================")
 				bFlag=1
 			else:
 				if bFlag==0:
@@ -858,8 +887,8 @@ def list_latest_news(codeArray, curdate):
 					break
 				if news_ct>1:
 					break
-			print row['date'],row['title']
-		print ''
+			print(row['date'],row['title'])
+		print('')
 
 def show_index_info(df, show_idx):
 	if df is None:
@@ -871,7 +900,7 @@ def show_index_info(df, show_idx):
 		open = float(row['open'])
 		close = float(row['close'])
 		preclose = float(row['preclose'])
-		print "%8.2f(%6s)"%(close, row[2])
+		print("%8.2f(%6s)"%(close, row[2]))
 
 def show_extra_index(codeArray):
 	df = ts.get_realtime_quotes(codeArray)
@@ -881,7 +910,7 @@ def show_extra_index(codeArray):
 		f_pclose = float(pre_close)
 		f_price = float(price)
 		value =  (f_price-f_pclose)*100/f_pclose
-		print "%8.2f( %3.2f)"%(f_price, round(value,2))
+		print("%8.2f( %3.2f)"%(f_price, round(value,2)))
 
 def check_cx(code):
 	if len(code)!=6:
@@ -911,7 +940,7 @@ def check_cx(code):
 			break
 	return b_match
 
-#·ÖÎöÊ±¼äµÃµ½ZTÊ±¼ä£¬ÉÏÎçorÏÂÎç
+#åˆ†ææ—¶é—´å¾—åˆ°ZTæ—¶é—´ï¼Œä¸Šåˆorä¸‹åˆ
 def zt_time_analyze(chuban, stcsItem):
 	timeObj = re.match(r'(\d{2}):(\d{2})', chuban)
 	hour = int(timeObj.group(1))
@@ -921,7 +950,7 @@ def zt_time_analyze(chuban, stcsItem):
 	else:
 		stcsItem.s_xw_zt += 1
 
-#Í¨¹ı·ÖÊ±µÃµ½ZTÊ±¼ä£¬ÉÏÎçorÏÂÎç
+#é€šè¿‡åˆ†æ—¶å¾—åˆ°ZTæ—¶é—´ï¼Œä¸Šåˆorä¸‹åˆ
 def zt_time_point(code, zt_price, trade_date, stcsItem):
 	excecount = 0
 	df = None
@@ -940,15 +969,15 @@ def zt_time_point(code, zt_price, trade_date, stcsItem):
 		#print "Not find data"
 		return
 	j=1
-	#¶Á³öµÄÊı¾İ¾ÍÊÇfloatÀàĞÍ
-	#Í¨¹ı¶¨ÒåÇø¼ä£¬¼ÇÂ¼ZTµÄÊ±¼ä¶Î
+	#è¯»å‡ºçš„æ•°æ®å°±æ˜¯floatç±»å‹
+	#é€šè¿‡å®šä¹‰åŒºé—´ï¼Œè®°å½•ZTçš„æ—¶é—´æ®µ
 	#1:[9:30-10:30],2:[10:30-11:30]...
 	for index,row in df_today.iterrows():
 		high = row['high']
 		if high==zt_price:
 			timeObj = re.match(r'.* (\d{2}):(\d{2})', row['date'])
 			if (timeObj is None):
-				print code, "·Ç·¨Ê±¼ä¸ñÊ½1£º" +str(row['date'])+ ", ÆÚÍû¸ñÊ½: HH:MM"
+				print(code, "éæ³•æ—¶é—´æ ¼å¼1ï¼š" +str(row['date'])+ ", æœŸæœ›æ ¼å¼: HH:MM")
 				continue
 			hour = int(timeObj.group(1))
 			minute = int(timeObj.group(2))
@@ -962,7 +991,7 @@ def zt_time_point(code, zt_price, trade_date, stcsItem):
 	return
 
 def get_zf_days1(code, type, trade_date, cur_zdt=1):
-	print code, trade_date
+	print(code, trade_date)
 	excecount=0
 	df = None
 	while excecount<=3:
@@ -974,8 +1003,8 @@ def get_zf_days1(code, type, trade_date, cur_zdt=1):
 			break
 	if df is None:
 		return 0
-	#Èç¹ûµ±ÌìµÄÊı¾İÒÑ¾­µÃµ½£¬²»ĞèÒª¶à¼ÓÒ»Ìì£¬µÃµ½ZT or DT
-	#Ö»ÓĞÕıÔÚ½øĞĞ½»Ò×µÄÊ±ºò£¬µ±ÌìÊı¾İµÃ²»µ½£¬ZT or DTĞèÒª¼Ó1
+	#å¦‚æœå½“å¤©çš„æ•°æ®å·²ç»å¾—åˆ°ï¼Œä¸éœ€è¦å¤šåŠ ä¸€å¤©ï¼Œå¾—åˆ°ZT or DT
+	#åªæœ‰æ­£åœ¨è¿›è¡Œäº¤æ˜“çš„æ—¶å€™ï¼Œå½“å¤©æ•°æ®å¾—ä¸åˆ°ï¼ŒZT or DTéœ€è¦åŠ 1
 	count = 0
 	for index,row in df.iterrows():
 		val = float(row['p_change'])
@@ -1023,7 +1052,7 @@ em_hq_fls=old; _ga=GA1.2.1371087654.1472141391; Hm_lvt_557fb74c38569c2da66471446
 ct=tTNAoSxXA4HgHmLlK58m5dvCXLfX46zX2EhPxEC0Mp9KXne6YtatYD6Zc0kmqHFH9fEfxnQyVM3cy4d5hDSq4xaCuyjCtoat4MAwVJeFCgQ4jH3xU77tzv2BnAs_YtDRJ5YbPVra0XcbM0-zTxO2seQHPw9FjR4vaKjkGFEoupI; \
 uidal=6100112247957528goutou; vtpst=|; emshistory=%5B%22%E4%BF%9D%E5%8D%83%E9%87%8C%E5%80%BA%E5%88%B8%22%5D; st_si=56676665040049',
 '''
-#·µ»ØÖµÊÇZDTµÄÌìÊı£¬stk_list[0]±íÊ¾ÉÏÊĞ½»Ò×µÄÌìÊı£¬ÅĞ¶ÏÊÇ·ñÊÇ´ÎĞÂ
+#è¿”å›å€¼æ˜¯ZDTçš„å¤©æ•°ï¼Œstk_list[0]è¡¨ç¤ºä¸Šå¸‚äº¤æ˜“çš„å¤©æ•°ï¼Œåˆ¤æ–­æ˜¯å¦æ˜¯æ¬¡æ–°
 def get_zf_days(code, type, trade_date, cur_zdt, stk_list):
 	rtntype = 1
 	jstr = 'fsData1515847425760'
@@ -1049,12 +1078,13 @@ def get_zf_days(code, type, trade_date, cur_zdt, stk_list):
 		print("Open URL fail", sys._getframe().f_code.co_name,code, urlall)
 		return -1
 
-	content1 = res_data.read()
+	content1 = res_data._r.read()
 	respInfo = res_data.info()
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		content1 = zlib.decompress(content1, 16+zlib.MAX_WBITS);
+		content1 = content1.decode('utf-8', errors='replace')
 	else:
-		print "Content not zip"
+		print("Content not zip")
 	res_data.close()
 
 	content = content1.decode('utf8')
@@ -1064,8 +1094,8 @@ def get_zf_days(code, type, trade_date, cur_zdt, stk_list):
 	content = content[(jslen+1):]
 	contObj = content.split("\r")
 	
-	#Èç¹ûµ±ÌìµÄÊı¾İÒÑ¾­µÃµ½£¬²»ĞèÒª¶à¼ÓÒ»Ìì£¬µÃµ½ZT or DT
-	#Ö»ÓĞÕıÔÚ½øĞĞ½»Ò×µÄÊ±ºò£¬µ±ÌìÊı¾İµÃ²»µ½£¬ZT or DTĞèÒª¼Ó1
+	#å¦‚æœå½“å¤©çš„æ•°æ®å·²ç»å¾—åˆ°ï¼Œä¸éœ€è¦å¤šåŠ ä¸€å¤©ï¼Œå¾—åˆ°ZT or DT
+	#åªæœ‰æ­£åœ¨è¿›è¡Œäº¤æ˜“çš„æ—¶å€™ï¼Œå½“å¤©æ•°æ®å¾—ä¸åˆ°ï¼ŒZT or DTéœ€è¦åŠ 1
 	count = 0
 	yzcount = 0
 	dayLen = len(contObj)
@@ -1082,7 +1112,7 @@ def get_zf_days(code, type, trade_date, cur_zdt, stk_list):
 		close = float(itemObj[2])
 		high = float(itemObj[3])
 		low = float(itemObj[4])
-		#×î¿ªÊ¼ÉÏÊĞÄÇÌì£¬ÒÔÇ°²»ÔÙÓĞÊı¾İ
+		#æœ€å¼€å§‹ä¸Šå¸‚é‚£å¤©ï¼Œä»¥å‰ä¸å†æœ‰æ•°æ®
 		if dayLen<=1:
 			count += 1
 			yzcount += 1
@@ -1122,17 +1152,17 @@ def handle_today_ticks(df, code, trade_date, chk_price, type):
 	tmstr = '??:??'
 	return tmstr
 
-# minute: ÆÚÍû¼õÈ¥¼¸·ÖÖÓ£¬Èç¹ûÊÇÕÇµøÍ£¿ª°åÊ±¼ä²»ÓÃ¼õ
-# flag: ÊÇ·ñ¼ÓÉÏ£¿ºÅ£¬ÓĞµÄÕÇµøÍ£¾ÍÊÇÒ»Ë²¼ä£¬ÒâÒå²»´ó
+# minute: æœŸæœ›å‡å»å‡ åˆ†é’Ÿï¼Œå¦‚æœæ˜¯æ¶¨è·Œåœå¼€æ¿æ—¶é—´ä¸ç”¨å‡
+# flag: æ˜¯å¦åŠ ä¸Šï¼Ÿå·ï¼Œæœ‰çš„æ¶¨è·Œåœå°±æ˜¯ä¸€ç¬é—´ï¼Œæ„ä¹‰ä¸å¤§
 def covert_time_fmt(tmobj, minute, flag):
-	#½«µ±Ç°Ê±¼ä¼õÈ¥5·ÖÖÓ
+	#å°†å½“å‰æ—¶é—´å‡å»5åˆ†é’Ÿ
 	dt = datetime.datetime.strptime(tmobj, "%Y-%m-%d %H:%M")
 	newdt = dt - datetime.timedelta(minutes=minute)
 	tmobj = newdt.strftime("%Y-%m-%d %H:%M")
 
 	timeObj = re.match(r'.* (\d{2}):(\d{2})', tmobj)
 	if (timeObj is None):
-		print code, "·Ç·¨Ê±¼ä¸ñÊ½2£º" +str(row['date'])+ ", ÆÚÍû¸ñÊ½: HH:MM"
+		print(code, "éæ³•æ—¶é—´æ ¼å¼2ï¼š" +str(row['date'])+ ", æœŸæœ›æ ¼å¼: HH:MM")
 		return ''
 	hour = int(timeObj.group(1))
 	minute = int(timeObj.group(2))
@@ -1157,14 +1187,14 @@ def handle_kdata(df, code, trade_date, chk_price, type, tm_array):
 	tmstr = '??:??'
 	df_today = df.loc[df['date'].str.contains(str(trade_date))]
 	if len(df_today)<=0:
-		print code, trade_date, "No data"
+		print(code, trade_date, "No data")
 		#print "Not find data"
 		return
 
 	tmobj = ''
 	tmend = ''
 	mx_prc = 0
-	#¶Á³öµÄÊı¾İ¾ÍÊÇfloatÀàĞÍ
+	#è¯»å‡ºçš„æ•°æ®å°±æ˜¯floatç±»å‹
 	for index,row in df_today.iterrows():
 		close = row['close']
 		if type==0:
@@ -1200,7 +1230,7 @@ def handle_kdata(df, code, trade_date, chk_price, type, tm_array):
 		tm_array.append(tmstr)
 	return tmstr
 
-#»ñÈ¡Ê×´Î´¥°åZT or DTµÄÊ±¼ä
+#è·å–é¦–æ¬¡è§¦æ¿ZT or DTçš„æ—¶é—´
 #type  0:ZT  1:DT
 def get_zdt_time(code, trade_date, chk_price, type, tm_array):
 	tmstr = '??:??'
@@ -1210,7 +1240,7 @@ def get_zdt_time(code, trade_date, chk_price, type, tm_array):
 	today = datetime.date.today()
 	if (today-trade_date).days>0:
 		flag = 1
-	#ĞŞ¸ÄÒ»ÏÂÕâÀï£¬ÊÇ·ñk_data¾Í¿ÉÒÔµÃµ½µ±ÌìKÏßÁË
+	#ä¿®æ”¹ä¸€ä¸‹è¿™é‡Œï¼Œæ˜¯å¦k_dataå°±å¯ä»¥å¾—åˆ°å½“å¤©Kçº¿äº†
 	flag = 1
 	while excecount<=3:
 		try:
@@ -1232,7 +1262,7 @@ def get_zdt_time(code, trade_date, chk_price, type, tm_array):
 	#print code, type, tmstr
 	return tmstr
 
-#·ÖÎö´Ëµ¥µÄ×´Ì¬£ºZT¡¢DT¡¢ZTHL¡¢DTFT...£¬Ïê¼û statisticsItem ¶¨Òå
+#åˆ†ææ­¤å•çš„çŠ¶æ€ï¼šZTã€DTã€ZTHLã€DTFT...ï¼Œè¯¦è§ statisticsItem å®šä¹‰
 def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 	if len(code)!=6:
 		return 0
@@ -1247,9 +1277,9 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 	pre_close = round(float(row['pre_close']),2)
 	volume = int(row['volume'])
 
-	#ÅÅ³ıµ±ÌìÃ»ÓĞ½»Ò×
+	#æ’é™¤å½“å¤©æ²¡æœ‰äº¤æ˜“
 	if pre_close==0:
-		print "PRE_CLOSE Not exist!!!", code, name
+		print("PRE_CLOSE Not exist!!!", code, name)
 		return 0
 
 	if high==0 or low==0:
@@ -1269,7 +1299,7 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 	high_zf_percent = spc_round(h_percent,2)
 	low_df_percent = spc_round(l_percent,2)
 
-	#»ñÈ¡ZT
+	#è·å–ZT
 	if b_ST==1:
 		zt_price1 = pre_close * 1.1
 		dt_price1 = pre_close * 0.9
@@ -1280,11 +1310,11 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 	dt_price = spc_round(dt_price1,2)
 	#print name, pre_close, zt_price, dt_price
 
-	#YZ×´Ì¬´¦Àí
+	#YZçŠ¶æ€å¤„ç†
 	stk_list = [0, 0]
 	if high==low:
 		if open>pre_close:
-			#¸Õ¿ªÅÌ£¬Ö»ÓĞ1±Ê³É½»£¬»á´óÁ¿µÄÊä³ö£¬²»ºÏÊÊ¼ì²é
+			#åˆšå¼€ç›˜ï¼Œåªæœ‰1ç¬”æˆäº¤ï¼Œä¼šå¤§é‡çš„è¾“å‡ºï¼Œä¸åˆé€‚æ£€æŸ¥
 			#if high!=zt_price:
 			#	print "Warning: YZ, not ZT??? ", code, high, zt_price
 			if b_ST==1 and high==zt_price:
@@ -1338,7 +1368,7 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 				openban = tmArr[1]
 				zt_st = ''
 				if price==zt_price:
-					#½ö½ö¼ÆËã×îºó»¹ÊÇZTµÄitem
+					#ä»…ä»…è®¡ç®—æœ€åè¿˜æ˜¯ZTçš„item
 					#zt_time_point(code, zt_price, trade_date, stcsItem)
 					zt_time_analyze(chuban, stcsItem)
 					stcsItem.s_zt += 1
@@ -1411,7 +1441,7 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, dt_st]
 					stcsItem.lst_dtft.append(list)
 
-	#Í³¼Æ¿ªÅÌÕÇµø·ù¶È
+	#ç»Ÿè®¡å¼€ç›˜æ¶¨è·Œå¹…åº¦
 	if open_percent>0:
 		#print("%s,%s,%f"%(code,name,open_percent))
 		stcsItem.s_open_sz += 1
@@ -1424,7 +1454,7 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 	else:
 		stcsItem.s_open_pp += 1
 
-	#Í³¼Æ¿ªÅÌÕÇµø·ù¶È
+	#ç»Ÿè®¡å¼€ç›˜æ¶¨è·Œå¹…åº¦
 	if change_percent>0:
 		stcsItem.s_close_sz += 1
 		if change_percent>=4.0:
@@ -1437,13 +1467,13 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 		stcsItem.s_close_pp += 1
 	stcsItem.s_total += 1
 
-	#Í³¼Æ×î´óÕÇµø·ù¶È
+	#ç»Ÿè®¡æœ€å¤§æ¶¨è·Œå¹…åº¦
 	if high_zf_percent>=4.0:
 		stcsItem.s_high_zf += 1
 	if low_df_percent<=-4.0:
 		stcsItem.s_low_df += 1
 
-	#Í³¼Æ±íÏÖÕğº³¸ö¹É ÅÅ³ıYZZTµÄĞÂ¹É
+	#ç»Ÿè®¡è¡¨ç°éœ‡æ’¼ä¸ªè‚¡ æ’é™¤YZZTçš„æ–°è‚¡
 	zf_range = high_zf_percent-low_df_percent
 	if zf_range>=15.0 and yzcx_flag==0:
 		if change_percent>=6.0:
@@ -1454,7 +1484,7 @@ def analyze_status(code, name, row, stcsItem, yzcx_flag, pd_list, trade_date):
 			stcsItem.lst_jc.append(list)
 	return status
 
-#½¨ÒéÔÚÖ®Ç°µ÷ÓÃdebug\instant_data.py¸üĞÂËùÓĞÊı¾İ£¬ÔÚdata\entry\trade\trade_last.txt±£´æ
+#å»ºè®®åœ¨ä¹‹å‰è°ƒç”¨debug\instant_data.pyæ›´æ–°æ‰€æœ‰æ•°æ®ï¼Œåœ¨data\entry\trade\trade_last.txtä¿å­˜
 def get_guben_line(url_str, code):
 	url = url_str % (code)
 	#print url
@@ -1469,9 +1499,9 @@ def get_guben_line(url_str, code):
 		else:
 			break
 	if guben_info is None:
-		print "Fail to get guben data"
+		print("Fail to get guben data")
 		return None
-	#ÕÒµ½Æ¥ÅäÊı¾İ
+	#æ‰¾åˆ°åŒ¹é…æ•°æ®
 	start = guben_info.find("<set name='")
 	if start<0:
 		return None
@@ -1494,7 +1524,7 @@ def parse_guben(gb_str, gb_list):
 		gb_str = obj.group(3)
 	return
 
-#²»Í¨¹ıget_today_all()½Ó¿Ú£¬Ê¹ÓÃ¶«²Æ½Ó¿Ú
+#ä¸é€šè¿‡get_today_all()æ¥å£ï¼Œä½¿ç”¨ä¸œè´¢æ¥å£
 def get_today_new_stock(new_st_list):
 	LOOP_COUNT=0
 	'''
@@ -1508,14 +1538,14 @@ def get_today_new_stock(new_st_list):
 		else:
 			break
 	if st_today_base is None:
-		print "Timeout to get stock basic info, check new stk info manually!!!"
+		print("Timeout to get stock basic info, check new stk info manually!!!")
 	else:
 		st_today_df = st_today_base.sort_values(['changepercent'], 0, False)
 		for index,row in st_today_df.iterrows():
 			code = row[0].encode('gbk')
 			if row['changepercent']>11:
 				new_st_list.append(code)
-	print ''
+	print('')
 	'''
 	
 	send_headers = {
@@ -1539,15 +1569,16 @@ def get_today_new_stock(new_st_list):
 		else:
 			break
 	if response is None:
-		print "Please check no data from DongCai"
+		print("Please check no data from DongCai")
 		return
 
-	content = response.read()
+	content = response._r.read()
 	respInfo = response.info()
 	line = content
 	if( ("Content-Encoding" in respInfo) and (respInfo['Content-Encoding'] == "gzip")):
 		#print "Content compressed"
 		line = zlib.decompress(content, 16+zlib.MAX_WBITS);
+		line = line.decode('utf-8', errors='replace')
 
 	print("line", line)
 	obj = re.match(r'{rank:\["(.*)"\].*', line)
@@ -1560,11 +1591,11 @@ def get_today_new_stock(new_st_list):
 			new_st_list.append(code)
 	return
 
-#TODO: ÒÔÏÂ¼¸¸öº¯Êı¿ÉÒÔºÏ²¢
+#TODO: ä»¥ä¸‹å‡ ä¸ªå‡½æ•°å¯ä»¥åˆå¹¶
 def get_trade_date(zsidx='sh'):
 	df = ts.get_k_data(zsidx)
 	if df is None:
-		print "ts get k data fail"
+		print("ts get k data fail")
 		return None
 	list = df['date'].tolist()
 	ll = sorted(list, reverse=True)
@@ -1600,19 +1631,19 @@ def get_all_stk_info(st_list, dc_data, today_open, stcsItem):
 		print("st_list is NULL")
 		return -1
 
-	#µÃµ½ZSµÄĞÅÏ¢£¬µ«ÊÇµ±Ìì½»Ò×µÄÊ±ºò£¬µÃ²»µ½µ±ÌìµÄ
+	#å¾—åˆ°ZSçš„ä¿¡æ¯ï¼Œä½†æ˜¯å½“å¤©äº¤æ˜“çš„æ—¶å€™ï¼Œå¾—ä¸åˆ°å½“å¤©çš„
 	delta1=datetime.timedelta(days=30)
 	sdate = today-delta1
 	fmt_start = '%d-%02d-%02d' %(sdate.year, sdate.month, sdate.day)
 	kdf = ts.get_k_data('000001', index=True, start=fmt_start)
 	kdf = kdf.sort_values(['date'], 0, False)
 	last_idx_date = kdf.iloc[0,0]
-	#idx_date µÃµ½×î½üÒ»Ìì½»Ò×µÄÈÕÆÚ
+	#idx_date å¾—åˆ°æœ€è¿‘ä¸€å¤©äº¤æ˜“çš„æ—¥æœŸ
 	idx_date = datetime.datetime.strptime(last_idx_date, '%Y-%m-%d').date()
 
-	#µÃµ½×î½üÒ»ÌìµÄÊµÊ±ĞÅÏ¢£¬µÃµ½ÈÕÆÚ
+	#å¾—åˆ°æœ€è¿‘ä¸€å¤©çš„å®æ—¶ä¿¡æ¯ï¼Œå¾—åˆ°æ—¥æœŸ
 	rq_idx = get_last_trade_dt()
-	print rq_idx
+	print(rq_idx)
 	rq_idx_dt = datetime.datetime.strptime(rq_idx, '%Y-%m-%d').date()
 
 	cmp_delta = rq_idx_dt-idx_date
@@ -1620,8 +1651,8 @@ def get_all_stk_info(st_list, dc_data, today_open, stcsItem):
 		idx_date = rq_idx_dt
 
 	b_get_data = 1
-	#ZTÒ»´ÎÈ¡³ö base ¸ö
-	#½ØÈ¡list£¬Í¨¹ıÅäÖÃÆğÊ¼Î»ÖÃ
+	#ZTä¸€æ¬¡å–å‡º base ä¸ª
+	#æˆªå–listï¼Œé€šè¿‡é…ç½®èµ·å§‹ä½ç½®
 	base = 23
 	loop_ct = number/base
 	if number%base!=0:
@@ -1645,7 +1676,7 @@ def get_all_stk_info(st_list, dc_data, today_open, stcsItem):
 			else:
 				break
 		if stdf is None:
-			print "Get list fail at:", cur_list
+			print("Get list fail at:", cur_list)
 			return -1
 
 		#print stdf
@@ -1655,10 +1686,7 @@ def get_all_stk_info(st_list, dc_data, today_open, stcsItem):
 			# Ignore KCB TODO: support it
 			print("=================== run here")
 			index += 1
-			if sysstr=="Windows":
-				name = row[0].encode('gbk')
-			elif sysstr == "Linux":
-				name = row[0].encode('utf8')
+			name = row[0]
 			pre_close = float(row['pre_close'])
 			price = float(row['price'])
 			volumn = int(row['volume'])
@@ -1675,22 +1703,22 @@ def get_all_stk_info(st_list, dc_data, today_open, stcsItem):
 			today_b1_p = float(row['b1_p'])
 			today_a1_p = float(row['a1_p'])
 			today_bid = float(row['bid'])
-			#ÅĞ¶Ï½ñÈÕÊÇ·ñtrade suspend
+			#åˆ¤æ–­ä»Šæ—¥æ˜¯å¦trade suspend
 			if today_high==today_low and today_high==0.0:
 				continue
 			elif today_b1_p==0.0 and today_a1_p==0.0 and today_bid==0.0:
 				continue
 
-			#Í¨¹ı»ñµÃKÏßÊı¾İ£¬ÅĞ¶ÏÊÇ·ñYZZTĞÂ¹É
+			#é€šè¿‡è·å¾—Kçº¿æ•°æ®ï¼Œåˆ¤æ–­æ˜¯å¦YZZTæ–°è‚¡
 			yzcx_flag = 0
 			if b_get_data == 1:
-				#»ñµÃÃ¿Ö»¸ö¹ÉÃ¿Ìì½»Ò×Êı¾İ
+				#è·å¾—æ¯åªä¸ªè‚¡æ¯å¤©äº¤æ˜“æ•°æ®
 				day_info_df = None
-				#ĞÂ¹ÉÉÏÊĞ¿ÉÄÜÓĞBug
+				#æ–°è‚¡ä¸Šå¸‚å¯èƒ½æœ‰Bug
 				try:
 					day_info_df = ts.get_k_data(code)
 				except:
-					print "Error for code:", code, name
+					print("Error for code:", code, name)
 				if day_info_df is None:
 					continue
 				#print code, day_info_df
@@ -1720,15 +1748,15 @@ def get_all_stk_info(st_list, dc_data, today_open, stcsItem):
 								today_open.append(open_list)
 							b_open = 1
 							break
-					#µ±ZT´ò¿ª£¬¾Í»ábreak for Ñ­»·
+					#å½“ZTæ‰“å¼€ï¼Œå°±ä¼šbreak for å¾ªç¯
 					yzzt_day += 1
 					pre_close = close
 				if b_open==0:
 					try:
 						dt_str=day_info_df.iloc[trade_days-1,0]
 					except:
-						print code,trade_days
-						print day_info_df
+						print(code,trade_days)
+						print(day_info_df)
 						exit()
 					last_date = datetime.datetime.strptime(dt_str, '%Y-%m-%d').date()
 					#print code, name, idx_date,last_date
@@ -1738,9 +1766,9 @@ def get_all_stk_info(st_list, dc_data, today_open, stcsItem):
 						stcsItem.s_cx_yzzt += 1
 						yzcx_flag = 1
 
-				#Èç¹ûÊÇÍ¨¹ı¶«²Æ»ñµÃ¸ö¹ÉÅÅĞĞ£¬²»ÒªÅĞ¶ÏĞÂ¹ÉµÄÉÏÊĞÌìÊı
+				#å¦‚æœæ˜¯é€šè¿‡ä¸œè´¢è·å¾—ä¸ªè‚¡æ’è¡Œï¼Œä¸è¦åˆ¤æ–­æ–°è‚¡çš„ä¸Šå¸‚å¤©æ•°
 				if dc_data==0:
-					#ÈÏÎªYZZT²»»á³¬¹ı 33 ¸ö½»Ò×ÈÕ
+					#è®¤ä¸ºYZZTä¸ä¼šè¶…è¿‡ 33 ä¸ªäº¤æ˜“æ—¥
 					if trade_days>33:
 						b_get_data = 0
 				else:

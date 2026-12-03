@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+from __future__ import print_function
 import sys
 import os
 import datetime
@@ -14,8 +15,8 @@ DB_PATH = 'internal/db'
 
 #Main Start:
 if __name__=='__main__':
-	print sys.getdefaultencoding()
-	print sys.stdout.encoding
+	print(sys.getdefaultencoding())
+	print(sys.stdout.encoding)
 	#reload(sys)
 	#sys.setdefaultencoding('gbk')
 	

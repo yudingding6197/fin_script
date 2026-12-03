@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -49,11 +50,11 @@ def parse_lhb_summary_debug(filename, detailFile, curDate):
 			#print "Repeat", obj[0], obj[1]
 			pass
 
-		if obj[typeIdx] in g_LHB_desc.iterkeys():
+		if obj[typeIdx] in g_LHB_desc.keys():
 			#print i, g_LHB_desc[obj[typeIdx]], obj[0], obj[1], obj[typeIdx]
 			pass
 		else:
-			print i, obj[0], obj[1], obj[typeIdx]
+			print(i, obj[0], obj[1], obj[typeIdx])
 	return
 
 def handle_argument():

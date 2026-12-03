@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf8 -*-
+from __future__ import print_function
 
 LHB_folder = "..\data\entry\lhb"
 LHB_fileFmt = "%s\%s\lhb_dfcf_%s.txt"

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
-# -*- coding:gbk -*-
+# -*- coding=utf-8 -*-
+from __future__ import print_function
 import sys
 import re
 import os
@@ -24,9 +25,9 @@ def handle_st_data(code, name, row):
 	price = float(row['price'])
 	pre_close = float(row['pre_close'])
 
-	#ÅÅ³ýµ±ÌìÃ»ÓÐ½»Ò×
+	#ï¿½Å³ï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½Ð½ï¿½ï¿½ï¿½
 	if pre_close==0:
-		print "PRE_CLOSE Not exist!!!", code, name
+		print("PRE_CLOSE Not exist!!!", code, name)
 		return 0
 
 	if high==0 or low==0:
@@ -38,7 +39,7 @@ def handle_st_data(code, name, row):
 		#print code,name
 
 def output_info(desc, type, stk_list):
-	print "%s(%d)" % (desc, len(stk_list))
+	print("%s(%d)" % (desc, len(stk_list)))
 	if len(stk_list)<=0:
 		return
 
@@ -55,16 +56,16 @@ def output_info(desc, type, stk_list):
 		id += 1
 		if type==1:
 			if row[2]=='-':
-				print "%2d %6s %-7s	%8s %8s %8s %8s %8s %6s" % (id,row[0],row[1],row[2],row[3],row[4],row[5],row[6],row[7])
+				print("%2d %6s %-7s	%8s %8s %8s %8s %8s %6s" % (id,row[0],row[1],row[2],row[3],row[4],row[5],row[6],row[7]))
 			else:
-				print "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %6d" % (id,row[0],row[1],row[2],row[3],row[4],row[5],row[6],row[7])
+				print("%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %6d" % (id,row[0],row[1],row[2],row[3],row[4],row[5],row[6],row[7]))
 		elif type==2:
-			#trade suspendµ«ÊÇÒ»Ö±YZZT
+			#trade suspendï¿½ï¿½ï¿½ï¿½Ò»Ö±YZZT
 			if row[2]=='-':
-				print "%2d %6s %-7s	%8s %8.2f %3d %8s" % (id,row[0],row[1],row[2],row[3],row[4],row[5])
+				print("%2d %6s %-7s	%8s %8.2f %3d %8s" % (id,row[0],row[1],row[2],row[3],row[4],row[5]))
 			else:
-				print "%2d %6s %-7s	%8.2f %8.2f %3d %8d" % (id,row[0],row[1],row[2],row[3],row[4],row[5])
-	print ''
+				print("%2d %6s %-7s	%8.2f %8.2f %3d %8d" % (id,row[0],row[1],row[2],row[3],row[4],row[5]))
+	print('')
 
 def get_all_stocks(st_list):
 	new_st_list = []
@@ -82,7 +83,7 @@ def get_all_stocks(st_list):
 		else:
 			break;
 	if st_bas is None:
-		print "Timeout to get stock basic info"
+		print("Timeout to get stock basic info")
 		return
 	st_pb_base = st_bas[st_bas.pb!=0]
 	st_pb_base = st_pb_base.sort_values(['timeToMarket'], 0, False)
@@ -99,7 +100,7 @@ def get_all_stocks(st_list):
 
 #Main
 today = datetime.date.today()
-#µÃµ½ZSµÄÐÅÏ¢£¬µ«ÊÇµ±Ìì½»Ò×µÄÊ±ºò£¬µÃ²»µ½µ±ÌìµÄ
+#ï¿½Ãµï¿½ZSï¿½ï¿½ï¿½ï¿½Ï¢ï¿½ï¿½ï¿½ï¿½ï¿½Çµï¿½ï¿½ì½»ï¿½×µï¿½Ê±ï¿½ò£¬µÃ²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 delta1=datetime.timedelta(days=30)
 sdate = today-delta1
 fmt_start = '%d-%02d-%02d' %(sdate.year, sdate.month, sdate.day)
@@ -124,8 +125,8 @@ four_day_open = []
 new_stk = []
 stcsItem=statisticsItem()
 b_get_data = 1
-#ZTÒ»´ÎÈ¡³ö base ¸ö
-#½ØÈ¡list£¬Í¨¹ýÅäÖÃÆðÊ¼Î»ÖÃ
+#ZTÒ»ï¿½ï¿½È¡ï¿½ï¿½ base ï¿½ï¿½
+#ï¿½ï¿½È¡listï¿½ï¿½Í¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼Î»ï¿½ï¿½
 base = 23
 loop_ct = number/base
 if number%base!=0:
@@ -142,13 +143,13 @@ for i in range(0, loop_ct):
 		try:
 			stdf = ts.get_realtime_quotes(cur_list)
 		except:
-			print "Get except:"
+			print("Get except:")
 			LOOP_COUNT += 1
 			time.sleep(0.5)
 		else:
 			break
 	if stdf is None:
-		print "Get list fail at:", cur_list
+		print("Get list fail at:", cur_list)
 		continue
 
 	#print stdf
@@ -178,14 +179,14 @@ for i in range(0, loop_ct):
 			if row['b1_v'].isdigit():
 				by1_vol = int(row['b1_v'])
 
-		#Í¨¹ý»ñµÃKÏßÊý¾Ý£¬ÅÐ¶ÏÊÇ·ñYZZTÐÂ¹É
+		#Í¨ï¿½ï¿½ï¿½ï¿½ï¿½Kï¿½ï¿½ï¿½ï¿½ï¿½Ý£ï¿½ï¿½Ð¶ï¿½ï¿½Ç·ï¿½YZZTï¿½Â¹ï¿½
 		if b_get_data == 1:
-			#»ñµÃÃ¿Ö»¸ö¹ÉÃ¿Ìì½»Ò×Êý¾Ý
+			#ï¿½ï¿½ï¿½Ã¿Ö»ï¿½ï¿½ï¿½ï¿½Ã¿ï¿½ì½»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 			day_info_df = None
 			try:
 				day_info_df = ts.get_k_data(code)
 			except:
-				print "Error: get K data fail",code, name
+				print("Error: get K data fail",code, name)
 			if day_info_df is None:
 				continue
 			trade_days = len(day_info_df)
@@ -231,7 +232,7 @@ for i in range(0, loop_ct):
 								four_day_open.append(list1)
 						b_open = 1
 						break
-				#µ±ZT´ò¿ª£¬¾Í»ábreak for Ñ­»·
+				#ï¿½ï¿½ZTï¿½ò¿ª£ï¿½ï¿½Í»ï¿½break for Ñ­ï¿½ï¿½
 				yzzt_day += 1
 			if b_open==0:
 				dt_str=day_info_df.iloc[trade_days-1,0]
@@ -245,7 +246,7 @@ for i in range(0, loop_ct):
 				#	list1 = [code, name, '-', price, yzzt_day, '-']
 				#	new_stk.append(list1)
 
-			#ÈÏÎªYZZT²»»á³¬¹ý 33 ¸ö½»Ò×ÈÕ
+			#ï¿½ï¿½ÎªYZZTï¿½ï¿½ï¿½á³¬ï¿½ï¿½ 33 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 			if trade_days>33:
 				b_get_data = 0
 				break
