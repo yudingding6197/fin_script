@@ -41,47 +41,47 @@ from internal.trade_date import *
 
 REALTM_PRE_FD = "../data/"
 
-def get_rt_props(f, dtObj, verObj, bTrade=False):
-	finalTm = ''
-	pos = 0
-	preLine = ''
-	headLine = ''
-	line = f.readline()
-	#print "GetRtProp", verObj, bTrade
-	while line:
-		objs = re.match("TIME: (.*)", line)
-		if objs is not None:
-			pos = f.tell()
-			finalTm = objs.group(1)[-5:]
-			dt = datetime.datetime.strptime(objs.group(1), "%Y-%m-%d %H:%M")
-			#print "Matched", finalTm, dt
-			headLine = preLine
-			if dt.hour>=15:
-				#print "Find matched line", line
-				dtObj.append(dt)
-				if verObj is not None:
-					val = headLine[5:7]
-					if val=="##":
-						verObj.append('V1')
-					else:
-						verObj.append(val)
-				return 0
-		preLine = line
-		line = f.readline()
+def get_rt_props(f, dtObj, verObj, bTrade=False, expected_date=None):
+	text = f.read()
+	time_matches = list(re.finditer(r"(?m)^TIME: ([^\r\n]+)", text))
+	selected = None
 
-	if bTrade:
-		#print "current day ", finalTm, pos
-		val = headLine[5:7]
-		if verObj is not None:
-			val = headLine[5:7]
-			if val=="##":
-				verObj.append('V1')
-			else:
-				verObj.append(val)
-		f.seek(pos)
-		dtObj.append(dt)
-		return 0
-	return -1
+	for index, time_match in enumerate(time_matches):
+		try:
+			dt = datetime.datetime.strptime(time_match.group(1).strip(), "%Y-%m-%d %H:%M")
+		except ValueError:
+			continue
+
+		if dt.hour < 15 and not bTrade:
+			continue
+
+		block_end = time_matches[index + 1].start() if index + 1 < len(time_matches) else len(text)
+		block = text[time_match.end():block_end]
+		date_match = re.search(r"(?m)^(\d{4}-\d{2}-\d{2})[ \t]*$", block)
+		if date_match is None:
+			# 老版本(2017/2018)块内无独立日期行, 用 TIME 自身日期验证
+			if expected_date is not None and time_match.group(1).strip()[:10] != expected_date:
+				continue
+		elif expected_date is not None and date_match.group(1) != expected_date:
+			continue
+
+		previous_text = text[:time_match.start()].rstrip("\r\n")
+		head_line = previous_text.splitlines()[-1] if previous_text else ""
+		selected = (time_match, dt, head_line)
+		# 盘中模式取最新有效快照块(文件全天追加); 收盘模式保持选第一个>=15点块不变
+		if not bTrade:
+			break
+
+	if selected is None:
+		return -1
+
+	time_match, dt, head_line = selected
+	dtObj.append(dt)
+	if verObj is not None:
+		value = head_line[5:7]
+		verObj.append('V1' if value == "##" else value)
+	f.seek(time_match.end())
+	return 0
 
 #找到显示日期那一行，然后就可以处理统计数据了
 def match_rt_date(f):
@@ -107,6 +107,7 @@ def parse_summary_info(f, stcsItem, rt_ver='V1'):
 	'''
 
 	#print("parse_summary_info", line, rt_ver)
+	objs = None
 	while line:
 		objs = re.match(".*ST\((\d+) ZT (\d+) DT\)(.*)", line)
 		#print(line, objs)
@@ -122,8 +123,12 @@ def parse_summary_info(f, stcsItem, rt_ver='V1'):
 			pass
 		elif line[:6]=="Check ":
 			pass
+		elif line.strip()=="":
+			pass
+		elif re.match(r"^\s*\d+\.\d+\(", line):
+			pass
 		else:
-			print("Error: Get ZT DT fail", line)
+			print("Error: Get ZT DT fail", line, file=sys.__stderr__)
 			return -1
 		line = f.readline()
 	stcsItem.s_st_yzzt = int(objs.group(1))
@@ -131,6 +136,21 @@ def parse_summary_info(f, stcsItem, rt_ver='V1'):
 	
 	com_str = objs.group(3)
 	#print "l_sum", com_str
+	if ':' in com_str and ',' not in com_str.split('===')[0]:
+		# 早期版本格式: DTKP:2 YZDT:1 DTDK:2 (冒号式)
+		for tname, value in re.findall(r'(\w+):(\d+)', com_str):
+			value = int(value)
+			if tname[:4]=='DTKP':
+				stcsItem.s_open_dt = value
+			elif tname[:4]=='YZDT':
+				stcsItem.s_yzdt = value
+			elif tname[:4]=='DTDK':
+				stcsItem.s_open_dt_dk = value
+			elif tname[:4]=='DaoT':
+				stcsItem.s_dt_daoT = value
+		if rt_ver=='V2':
+			pass
+		return 0
 	if rt_ver=='V1':
 		objs = com_str.split(',')
 		#print(len(objs), objs[0])
@@ -240,8 +260,9 @@ def parse_summary_info(f, stcsItem, rt_ver='V1'):
 		objs = re.match(cond, line)
 		#print(line, objs)
 		if objs is None:
-			print("Error: parse fail3", line)
-			return -1
+			# KD 名单可能存在编码损伤(UTF-8 混入 GBK 导致 ']' 被吞), 容错跳过
+			print("Warning: parse fail3 skipped", line[:80])
+			break
 		stcsItem.s_zthl = int(objs.group(1))
 		#stcsItem.s_kd  not defined, only lst_kd
 		stcsItem.s_dtft = int(objs.group(3))
@@ -343,8 +364,7 @@ def parse_cixin_item(f, stcsItem, rt_ver='V1'):
 			#line = f.readline()
 			break
 		elif len(line)>10 and line[:5]=="#####":
-			print("Error: Read next block")
-			return -1
+			break
 		else:
 			line = line.strip()
 			parse_kb_cx(line, stcsItem)
@@ -355,9 +375,14 @@ def parse_cixin_item(f, stcsItem, rt_ver='V1'):
 def parse_total_line(fl, line, stcsItem):
 	#tol_str = "Total( %d = %d + %d	YZ: %d=%d(%d)+%d   %d CXZT,%d CXDT ):"
 	#tol_str%( stcsItem.s_zt, stcsItem.s_zt-non_cx, non_cx, stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt)
-	cond = "Total\( (\d+) = (\d+) \+ (\d+)	YZ: (\d+)=(\d+)\((\d+)\)\+(\d+)   (\d+) CXZT,(\d+) CXDT \):"
+	cond = r"Total\( (\d+) = (\d+) \+ (\d+)[\t ]+YZ: (\d+)=(\d+)\((\d+)\)\+(\d+)"
 	objs = re.match(cond, line)
 	if objs is None:
+		print("Error, Total line", line)
+		return -1
+	# 早期版本 Total 行无 CXZT/CXDT 后缀
+	m2 = re.search(r"(\d+) CXZT,(\d+) CXDT \)", line)
+	if m2 is None and not line.rstrip().endswith('):'):
 		print("Error, Total line", line)
 		return -1
 	#print("parse22_total_line", line)
@@ -369,15 +394,18 @@ def parse_total_line(fl, line, stcsItem):
 		pass
 	#stcsItem.s_non_cx_zt = int(objs.group(3))
 	if stcsItem.s_yzzt!=int(objs.group(4)):
-		print("Error: CX_YZ2",stcsItem.s_yzzt,objs.group(4),fl.name)
+		print("Error: CX_YZ2",stcsItem.s_yzzt,objs.group(4),getattr(fl,"name",""), file=sys.__stderr__)
 	#stcsItem.s_yzzt = int(objs.group(4))
-	if stcsItem.s_cx_yz!=int(objs.group(5)):
-		print("Error: CX_YZ3",stcsItem.s_cx_yz,objs.group(5),fl.name)
+	if getattr(stcsItem, 's_cx_yz', 0) != int(objs.group(5)):
+		print("Error: CX_YZ3",getattr(stcsItem,'s_cx_yz',0),objs.group(5),getattr(fl,"name",""), file=sys.__stderr__)
 	#stcsItem.s_cx_yz = int(objs.group(5))
 	stcsItem.s_cx_yzzt = int(objs.group(6))
 	#stcsItem.non_cx_yz = int(objs.group(7))
-	stcsItem.s_cxzt = int(objs.group(8))
-	stcsItem.s_cxdt = int(objs.group(9))
+	# 2017 主 Total 行的 YZZT 数量, 用于无 header 老格式的段落判定
+	stcsItem.total_yzzt = int(objs.group(4))
+	# 早期版本 Total 行无 CXZT/CXDT 后缀
+	stcsItem.s_cxzt = int(m2.group(1)) if m2 else 0
+	stcsItem.s_cxdt = int(m2.group(2)) if m2 else 0
 	return 0
 
 def parse_zhenfu_item(f, stcsItem, rt_ver='V1'):
@@ -394,6 +422,8 @@ def parse_zhenfu_item(f, stcsItem, rt_ver='V1'):
 		#包含ZFD的项目
 		line = line.strip()
 		objs = re.match(cond, line)
+		if objs is None:
+			return (1, line)
 		stcsItem.s_zhenfu = objs.group(2)
 		stcsItem.s_large_zhenfu = objs.group(2)
 		stcsItem.s_large_5day_cx = objs.group(3)
@@ -424,11 +454,13 @@ def parse_nb_jc_item(f, stcsItem, rt_ver='V1', firstLn=''):
 			ret = parse_total_line(f, line, stcsItem)
 			break
 		elif len(line)>10 and line[:5]=="#####":
-			print("Error: Read next block")
-			return -1
+			break
+		elif line.startswith("YZZT  [") or line.startswith("ZT  [") or line.startswith("ZTHL [") \
+			or line.startswith("CZL_YZZT") or line.startswith("CZL_ZT") or line.startswith("CZL_ZTHL"):
+			break
 		else:
-			print("Error: NB_JC line", line)
-			return -1
+			# 不是 NB:/JC:/Total/#####/ZT section header，跳过继续找
+			pass
 		line = f.readline()
 	return ret
 
@@ -437,50 +469,63 @@ def parse_zdt_item(f, stcsItem, zdt_type):
 	#fmt1 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
 	#fmt2 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s"
 	#fmt3 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s %9s"
-	head = "[ ]*(\d+) (.*)[\t ]+"
-	lprice = "[\-]?(\d+\.\d+)[ ]*(\d+\.\d+)[ ]*[\-]?(\d+\.\d+)[ ]*[\-]?(\d+\.\d+)[ ]*[\-]?(\d+\.\d+)[ ]*"
+	head = "[ ]*(\d+) ([^\t]+)[\t ]+"
+	lprice = "[\-]?(\d+\.\d+)[ ]*(\d+\.\d+)([ ]*[\d.]+[WY][ ]*\S+)?[ ]*[\-]?(\d+\.\d+)[ ]*[\-]?(\d+\.\d+)[ ]*[\-]?(\d+\.\d+)[ ]*"
 	line = f.readline()
 	while line:
 		#print(zdt_type, line)
 		stkList = []
 		if line=="\n":
 			break
+		# 遇到下一个 section header / Total / #####，提前退出
+		# 注意：f.readline() 已经把指针移到了 line 末尾，需要回退让调用方重新读
+		if line.startswith("YZZT  [") or line.startswith("ZT  [") or line.startswith("ZTHL [") \
+			or line.startswith("CZL_YZZT") or line.startswith("CZL_ZT") or line.startswith("CZL_ZTHL") \
+			or line.startswith("YZDT  [") or line.startswith("DT  [") or line.startswith("DTFT  [") \
+			or line.startswith("CZL_YZD") or line.startswith("CZL_DT ") or line.startswith("CZL_DTF") \
+			or line.startswith("Total") or line.startswith("#####") or line.startswith("TUISHI"):
+			# 回退指针到当前 line 开头，让调用方重新读
+			try:
+				f.seek(f.tell() - len(line))
+			except (AttributeError, OSError):
+				pass
+			break
 
 		if zdt_type==1:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_non_yzcx_yzzt
 		elif zdt_type==2:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_non_yzcx_zt
 		elif zdt_type==3:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_non_yzcx_zthl
 		elif zdt_type==4:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_yzdt
 		elif zdt_type==5:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_dt
 		elif zdt_type==6:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_dtft
 		elif zdt_type==11:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_large_non_yzcx_yzzt
 		elif zdt_type==12:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_large_non_yzcx_zt
 		elif zdt_type==13:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_large_non_yzcx_zthl
 		elif zdt_type==14:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_large_yzdt
 		elif zdt_type==15:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_large_dt
 		elif zdt_type==16:
-			cond = head + lprice + "(\d+) (.*)"
+			cond = head + lprice + "(\d+)[ ]?(.*)"
 			stkList = stcsItem.lst_large_dtft
 		else:
 			line = f.readline()
@@ -489,20 +534,25 @@ def parse_zdt_item(f, stcsItem, zdt_type):
 		objs = re.match(cond, line)
 		#print "rtlne:",line
 		if objs is None:
-			print(objs, line, cond)
+			# 调试信息走 stderr: quick_realtime 运行时 stdout 被 Logger_IO 写入 rt 文件, 避免污染数据
+			print(objs, line, cond, file=sys.__stderr__)
 			return -1
 		code = objs.group(2)[:6]
 		name = objs.group(2)[7:].replace(" ", "").replace("\t","").strip()
 		change_percent = float(objs.group(3))
 		price = float(objs.group(4))
-		open_percent = float(objs.group(5))
-		high_zf_percent = float(objs.group(6))
-		low_df_percent = float(objs.group(7))
-		count = int(objs.group(8))
-		desc = objs.group(9)
+		open_percent = float(objs.group(6))
+		high_zf_percent = float(objs.group(7))
+		low_df_percent = float(objs.group(8))
+		count = int(objs.group(9))
+		desc = objs.group(10)
 		#print ("here-'%s','%s'"%(count,desc))
 		item = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, desc]
-		stkList.append(item)
+		# 老版本(2017) ZT 段无独立 ZTHL header, count==0 的行是炸板股
+		if zdt_type==2 and count==0:
+			stcsItem.lst_non_yzcx_zthl.append(item)
+		else:
+			stkList.append(item)
 		#print "zdt anly", zdt_type, code,name,count
 		#if zdt_type==12:
 		#	print "zdt anly", code,name,count
@@ -518,7 +568,16 @@ def parse_zt_dt_stcs(f, stcsItem, rt_ver='V1'):
 		return -1
 	
 	line = f.readline()
+	first_dash = True
 	while line:
+		if line.strip() == '':
+			line = f.readline()
+			continue
+		if line[:3]=="===" or line[:2]=="--":
+			if line[:2]=="--":
+				first_dash = False
+			line = f.readline()
+			continue
 		if line[:7]=="YZZT  [":
 			parse_zdt_item(f, stcsItem, 1)
 			pass
@@ -539,36 +598,74 @@ def parse_zt_dt_stcs(f, stcsItem, rt_ver='V1'):
 			pass
 		elif line[:5]=="Total":
 			break
+		elif line.startswith("YZDT  [") or line.startswith("YZDT [") or line[:5]=="DT  [" or line[:4]=="DT [" or line.startswith("DTFT [") or line.startswith("DTFT  [") \
+			or line[:7]=="CZL_YZD" or line[:7]=="CZL_DT " or line[:6]=="CZL_D" \
+			or line.startswith("TUISHI") or line.startswith("#####"):
+			# 回退让第二循环重新读 header
+			try:
+				f.seek(f.tell() - len(line))
+			except (AttributeError, OSError):
+				pass
+			break
 		else:
-			print("Error: ZT issue", line)
-			return -1
+			# 老版本(2017) ZT 区无 section header: 第一个'----'分隔行前是 YZZT, 之后是 ZT
+			try:
+				f.seek(f.tell() - len(line))
+			except (AttributeError, OSError):
+				pass
+			if re.match(r"[ ]*\d+ \d{6}[^\t]*\t", line):
+				ztype = 1 if (first_dash and getattr(stcsItem, 'total_yzzt', 0) > 0) else 2
+				parse_zdt_item(f, stcsItem, ztype)
+			else:
+				print("Error: ZT issue", line)
+				return -1
 		line = f.readline()
 
 	line = f.readline()
+	cur_type = None
 	while line:
-		if line[:7]=="YZDT  [":
-			parse_zdt_item(f, stcsItem, 4)
-			pass
-		elif line[:5]=="DT  [":
-			parse_zdt_item(f, stcsItem, 5)
-			pass
-		elif line[:7]=="DTFT  [":
-			parse_zdt_item(f, stcsItem, 6)
-			pass
+		if line.strip() == '':
+			line = f.readline()
+			continue
+		if line[:3]=="===" or line[:2]=="--":
+			line = f.readline()
+			continue
+		if line.startswith("YZDT  [") or line.startswith("YZDT ["):
+			cur_type = 4
+			line = f.readline()
+			continue
+		elif line[:5]=="DT  [" or line.startswith("DT ["):
+			cur_type = 5
+			line = f.readline()
+			continue
+		elif line.startswith("DTFT  [") or line.startswith("DTFT ["):
+			cur_type = 6
+			line = f.readline()
+			continue
 		elif line[:7]=="CZL_YZD":
-			parse_zdt_item(f, stcsItem, 14)
-			pass
+			cur_type = 14
+			line = f.readline()
+			continue
 		elif line[:7]=="CZL_DT ":
-			parse_zdt_item(f, stcsItem, 15)
-			pass
+			cur_type = 15
+			line = f.readline()
+			continue
 		elif line[:7]=="CZL_DTF":
-			parse_zdt_item(f, stcsItem, 16)
-			pass
-		elif line=="\n":
+			cur_type = 16
+			line = f.readline()
+			continue
+		elif line[:5]=="Total" or line.startswith("TUISHI") or line[:5]=="#####":
 			break
 		else:
-			#print("Error: DT issue", line)
-			break
+			# 数据行: 用当前 section 的 type 收集
+			if cur_type is not None:
+				try:
+					f.seek(f.tell() - len(line))
+				except (AttributeError, OSError):
+					pass
+				parse_zdt_item(f, stcsItem, cur_type)
+			else:
+				break
 		line = f.readline()
 	return 0
 
@@ -602,13 +699,20 @@ def parse_realtime_his_file(trade_day, stcsItem, bTrade=False):
 
 	dtObj = []
 	verObj = []
-	ret = get_rt_props(f, dtObj, verObj, bTrade)
+	# 收盘后(>=15点)即使当天运行也按收盘方式选块, 避免选中早盘快照导致数据不完整
+	curTm = datetime.datetime.now()
+	ret = get_rt_props(f, dtObj, verObj, bTrade and curTm.hour<15, trade_day)
 	if ret==-1:
-		print ("Not find matched rt time, Re-get latest realtime")
+		print ("Not find matched rt time/date, Re-get latest realtime", trade_day, file=sys.__stderr__)
 		return -1
 	#print(len(dtObj), dtObj)
-	
+
+	pos_date = f.tell()
 	ret = match_rt_date(f)
+	if ret==-1:
+		# 老版本(2017/2018 早期)无独立日期行, 日期已由 get_rt_props 的 TIME 行验证
+		print("No report date line, skip (old version)", filename, file=sys.__stderr__)
+		f.seek(pos_date)
 	stcsItem.s_date = trade_day
 
 	ret = parse_summary_info(f, stcsItem, verObj[0])
@@ -670,28 +774,30 @@ def get_path_by_tdate(pre_day):
 	print("Warning: not find file",pre_day)
 	return ''
 
-#Main
-if __name__=='__main__':
-	trade_date = get_lastday()
-	pre_date = get_preday(1, trade_date)	
-	preStatItem = statisticsItem()
-	ret = parse_realtime_his_file(trade_date, preStatItem)
-
-	pList = preStatItem.lst_non_yzcx_yzzt
-	for obj in pList:
-		print(obj[0],obj[1],obj[7])
-	print('')
-	pList = preStatItem.lst_non_yzcx_zt
-	for obj in pList:
-		print(obj[0],obj[1],obj[7])
-	print('')
-	pList = preStatItem.lst_large_non_yzcx_yzzt
-	for obj in pList:
-		print(obj[0],obj[1],obj[7])
-	print('')
-	pList = preStatItem.lst_large_non_yzcx_zt
-	for obj in pList:
-		print(obj[0],obj[1],obj[7])
-	print('')
-	
-	pass
+# 命令行入口: 单文件解析测试
+# 用法: python internal/analyze_realtime.py <trade_day> [bTrade]
+# 示例: python internal/analyze_realtime.py 2017-10-31
+if __name__ == "__main__":
+	import sys
+	sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+	if len(sys.argv) < 2:
+		print("Usage: python internal/analyze_realtime.py <trade_day> [bTrade]")
+		print("  trade_day: YYYY-MM-DD, 如 2017-10-31")
+		print("  bTrade:    1=盘中模式(选最新盘中快照, 收盘后自动按收盘模式选块), 默认 0=收盘模式")
+		sys.exit(1)
+	trade_day = sys.argv[1]
+	bTrade = (len(sys.argv) > 2 and sys.argv[2] == '1')
+	from internal.realtime_obj import statisticsItem
+	stcsItem = statisticsItem()
+	ret = parse_realtime_his_file(trade_day, stcsItem, bTrade)
+	if ret == -1:
+		print(f"[FAIL] parse_realtime_his_file({trade_day}) ret=-1")
+		sys.exit(1)
+	print(f"[OK] {trade_day}:")
+	print(f"  YZZT {len(stcsItem.lst_non_yzcx_yzzt):3d}   ZT {len(stcsItem.lst_non_yzcx_zt):3d}   ZTHL {len(stcsItem.lst_non_yzcx_zthl):3d}")
+	print(f"  CZL_YZZT {len(stcsItem.lst_large_non_yzcx_yzzt):3d} CZL_ZT {len(stcsItem.lst_large_non_yzcx_zt):3d} CZL_ZTHL {len(stcsItem.lst_large_non_yzcx_zthl):3d}")
+	print(f"  YZDT {len(stcsItem.lst_yzdt):3d}   DT {len(stcsItem.lst_dt):3d}   DTFT {len(stcsItem.lst_dtft):3d}")
+	print(f"  CZL_YZDT {len(stcsItem.lst_large_yzdt):3d} CZL_DT {len(stcsItem.lst_large_dt):3d} CZL_DTFT {len(stcsItem.lst_large_dtft):3d}")
+	for lst, tag in ((stcsItem.lst_non_yzcx_yzzt,'YZZT'), (stcsItem.lst_non_yzcx_zt,'ZT'), (stcsItem.lst_yzdt,'YZDT'), (stcsItem.lst_dt,'DT')):
+		if lst:
+			print(f"  {tag}[0]: {lst[0][0]} {lst[0][1]} count={lst[0][7]}")

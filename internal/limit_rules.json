@@ -63,27 +63,38 @@
     },
     {
       "since": "1990-01-01",
-      "till":  "2023-04-19",
+      "till":  "2026-07-05",
       "market": "st",
-      "label": "ST/*ST(旧)",
+      "label": "主板ST(5%)",
       "zt_pct": 5.0,
       "dt_pct": 5.0,
-      "note": "ST 股一直 5% 直到 2023-04-20"
+      "note": "主板 ST 一直 5% 直到 2026-07-06 政策调整（注: st 规则只对沪深主板 ST 生效，创业板/科创板 ST 走各自板块规则）"
     },
     {
-      "since": "2023-04-20",
+      "since": "2026-07-06",
       "till":  "2099-12-31",
       "market": "st",
-      "label": "ST/*ST(新)",
-      "zt_pct": 5.0,
+      "label": "主板ST(10%)",
+      "zt_pct": 10.0,
       "dt_pct": 10.0,
-      "note": "2023-04-20 起 ST 涨停 5%，跌停 10%(和主板一致)；摘帽当天恢复板块规则"
+      "note": "2026-07-06 起主板 ST 涨跌幅 10%（与主板一致）"
+    },
+    {
+      "since": "1990-01-01",
+      "till":  "2020-08-23",
+      "market": "cyb_st",
+      "label": "创业板ST(旧)",
+      "zt_pct": 5.0,
+      "dt_pct": 5.0,
+      "note": "创业板注册制改革前 ST 5%"
     }
   ],
 
   "special": {
     "new_market_days": 5,
     "new_market_zt_pct": 0,
-    "note": "新股/次新股前 N 天不设涨跌停，涨停价按实际最高价判定"
+    "note": "新股/次新股前 N 天不设涨跌停，涨停价按实际最高价判定",
+    "include_main_st": true,
+    "include_main_st_note": "主板 ST 一字/普通涨跌停是否加入 YZZT/ZT/ZTHL/YZDT/DT/DTFT 统计（创业板/科创板 ST 始终统计）"
   }
 }

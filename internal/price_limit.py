@@ -82,20 +82,11 @@ def covert_time_fmt(tmobj, minute, flag):
 		return ''
 	hour = int(timeObj.group(1))
 	minute = int(timeObj.group(2))
+	# 去掉 flag==1 时的 ?? 标记 — 新浪K线可能有精度微差，时间本身有效
 	if hour<=11:
-		if flag==1:
-			tmstr = "%02d:%02d??" %(hour, minute)
-		else:
-			tmstr = "%02d:%02d" %(hour, minute)
+		tmstr = "%02d:%02d" %(hour, minute)
 	else:
-		if flag==1:
-			tmstr = "%02d:%02d--??" %(hour, minute)
-		else:
-			tmstr = "%02d:%02d--" %(hour, minute)
-	#if hour<=11:
-	#	tmstr = "%02d:%02d??" %(hour, minute)
-	#else:
-	#	tmstr = "%02d:%02d--??" %(hour, minute)
+		tmstr = "%02d:%02d--" %(hour, minute)
 	return tmstr
 
 def covert_only_time_fmt(tmobj, minute, flag):
@@ -111,23 +102,14 @@ def covert_only_time_fmt(tmobj, minute, flag):
 	hour = int(timeObj.group(1))
 	minute = int(timeObj.group(2))
 	if hour<=11:
-		if flag==1:
-			tmstr = "%02d:%02d??" %(hour, minute)
-		else:
-			tmstr = "%02d:%02d" %(hour, minute)
+		tmstr = "%02d:%02d" %(hour, minute)
 	else:
-		if flag==1:
-			tmstr = "%02d:%02d--??" %(hour, minute)
-		else:
-			tmstr = "%02d:%02d--" %(hour, minute)
-	#if hour<=11:
-	#	tmstr = "%02d:%02d??" %(hour, minute)
-	#else:
-	#	tmstr = "%02d:%02d--??" %(hour, minute)
-	#print tmobj, tmstr
+		tmstr = "%02d:%02d--" %(hour, minute)
 	return tmstr
 
 def handle_k5_data(klist, code, trade_date, chk_price, type, tm_array):
+	if len(tm_array) < 2:
+		tm_array.extend(['', ''])
 	tmstr = '??:??'
 	tmobj = ''
 	tmend = ''
@@ -239,14 +221,33 @@ def get_zdt_time(code, trade_date, chk_price, type, tm_array):
 	#	flag = 1
 	
 	flag = 1
-	klist = get_kline5_data(code, 120)
-	#tmstr = handle_k5_data(klist, code, trade_date, chk_price, type, tm_array)
+	# 直接 datalen=1000 覆盖约 21 交易日（新浪最大可返回），
+	# datalen=300 仅覆盖约 7 天，会导致 7-21 天内的 trade_date 找不到数据
+	klist = None
+	for attempt in range(3):
+		klist = get_kline5_data(code, 1000)
+		if klist and len(klist) > 0:
+			break
+		if attempt < 2:
+			time.sleep(0.8)  # 等待限流恢复
+
 	try:
-		tmstr = handle_k5_data(klist, code, trade_date, chk_price, type, tm_array)
-	except:
-		print("Error data", code)
-		print(klist)
-		exit(0)
+		if klist and len(klist) > 0:
+			tmstr = handle_k5_data(klist, code, trade_date, chk_price, type, tm_array)
+		else:
+			tmstr = '??:??'
+			if tm_array:
+				tm_array[0] = '??:??'
+				if len(tm_array) > 1:
+					tm_array[1] = '??:??'
+	except Exception as e:
+		sys.stderr.write(f"Error data {code}: {type(e).__name__}: {e}\n")
+		sys.stderr.flush()
+		if tm_array:
+			tm_array[0] = '??:??'
+			if len(tm_array) > 1:
+				tm_array[1] = '??:??'
+		tmstr = '??:??'
 
 	'''
 	TODO:

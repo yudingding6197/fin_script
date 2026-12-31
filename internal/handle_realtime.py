@@ -52,7 +52,7 @@ from internal.url_sina.fetch_sina import *
 from internal.url_sina.sina_inf import *
 from internal.url_163.service_163 import *
 from internal.price_limit import *
-from internal.limit_rules import get_limit_pct, get_limit_price, is_large_fluc_market
+from internal.limit_rules import get_limit_pct, get_limit_price, is_large_fluc_market, get_include_main_st
 #from internal.global_var import *
 
 STK_ZT = 1<<0
@@ -147,8 +147,12 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 	price = round(float(props[3]),2)
 	pre_close = round(float(props[9]),2)
 	volume = int(props[8])
-	#print(code, name, price, high, low, open, pre_close, volume)
-	market_date = props[len(props)-1]
+	try:
+		amount = float(props[4])   # 成交额（元），从新浪 JSON item['amount'] 拿
+	except:
+		amount = 0.0
+	market_date = "1990-01-01"   # 临时占位：新浪 JSON 没有上市日期字段
+	# 真实上市日期应从 whole_stk.csv / 同花顺接口获取，后续优化
 
 	#排除当天没有 pre_close（停牌且无昨收数据等极端情况）
 	if pre_close==0:
@@ -169,6 +173,8 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 		else:
 			b_ST = 1
 		#print code,name
+	#开关: 主板 ST 是否加入涨跌停统计 (创业板/科创板 ST 始终统计)
+	include_st = get_include_main_st() if b_ST==1 else False
 
 	o_percent = (open-pre_close)*100/pre_close
 	c_percent = (price-pre_close)*100/pre_close
@@ -182,6 +188,10 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 	#获取ZT - 从配置读取涨跌停百分比
 	zt_pct, dt_pct, market = get_limit_pct(code, name, trade_date)
 	zt_price, dt_price = get_limit_price(pre_close, zt_pct, dt_pct)
+	if price==zt_price:
+		b_ZT_P = 1
+	if price==dt_price:
+		b_DT_P = 1
 	#print name, pre_close, zt_price, dt_price
 
 	#大波动判定阈值 = zt_pct + 5（留 buffer）
@@ -200,6 +210,19 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 			if b_ST==1 and high==zt_price:
 				stcsItem.s_st_yzzt += 1
 				status |= STK_ST_YZZT
+				if include_st:
+					#开关开: 主板 ST 一字涨停加入统计 (计数同主分支)
+					stcsItem.s_yzzt += 1
+					stcsItem.s_zt += 1
+					stcsItem.s_open_zt += 1
+					stcsItem.s_close_zt += 1
+					bGetDays, count=checkZDTInfo(code, name, fpFlag, 0, preStat)
+					if bGetDays==1 or count==-1:
+						count = get_zf_days(code, 1, trade_date, 1, stk_list)
+					else:
+						count += 1
+					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], volume, amount]
+					stcsItem.lst_non_yzcx_yzzt.append(list)
 			elif b_ST==0 and high==zt_price:
 				if is_large_fluc_market(code, name, trade_date):
 					stcsItem.s_large_yzzt += 1
@@ -217,7 +240,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 					if stk_list[0]<CX_DAYS:
 						stcsItem.s_large_cxzt += 1
 
-					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0]]
+					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], volume, amount]
 					stcsItem.lst_large_non_yzcx_yzzt.append(list)
 				else:
 					stcsItem.s_yzzt += 1
@@ -238,7 +261,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 						if stk_list[0]<CX_DAYS:
 							stcsItem.s_cxzt += 1
 							
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0]]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], volume, amount]
 						stcsItem.lst_non_yzcx_yzzt.append(list)
 						#print "Not YZCX",code,change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0]
 					#print stcsItem.s_zt,code,name,price,change_percent,open
@@ -248,6 +271,18 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 			if b_ST==1 and low==dt_price:
 				stcsItem.s_st_yzdt += 1
 				status |= STK_ST_YZDT
+				if include_st:
+					#开关开: 主板 ST 一字跌停加入统计 (计数同主分支)
+					stcsItem.s_yzdt += 1
+					stcsItem.s_dt += 1
+					stcsItem.s_open_dt += 1
+					bGetDays, count=checkZDTInfo(code, name, fpFlag, 1, preStat)
+					if bGetDays==1 or count==-1:
+						count = get_zf_days(code, 2, trade_date, 1, stk_list)
+					else:
+						count += 1
+					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], volume, amount]
+					stcsItem.lst_yzdt.append(list)
 			elif b_ST==0 and low==dt_price:
 				if is_large_fluc_market(code, name, trade_date):
 					stcsItem.s_large_yzdt += 1
@@ -264,7 +299,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 					if stk_list[0]<CX_DAYS:
 						stcsItem.s_large_cxdt += 1
 
-					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0]]
+					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], volume, amount]
 					stcsItem.lst_large_yzdt.append(list)
 				else:
 					stcsItem.s_yzdt += 1
@@ -299,16 +334,16 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 					if stk_list[0]<CX_DAYS:
 						stcsItem.s_cxdt += 1
 
-					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0]]
+					list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], volume, amount]
 					stcsItem.lst_yzdt.append(list)
 		#print code,name,open,low,high,price,pre_close
 	else:
 		#chubn and kaibn先占位，随后线程更新
 		if high==zt_price:
-			if b_ST==0:
+			if b_ST==0 or include_st:
 				tmArr = ['','']
-				#不在此处调用了
-				#get_zdt_time(code, trade_date, zt_price, 0, tmArr)
+				# 同步获取时间，update_zdt_time 会后续覆盖
+				get_zdt_time(code, trade_date, zt_price, 0, tmArr)
 				chuban = tmArr[0]
 				openban = tmArr[1]
 				zt_st = ''
@@ -332,7 +367,6 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 				'''
 				#最新报价处于ZT
 				if price==zt_price:
-					b_ZT_P = 1
 					if bGetDays==1 or count==-1:
 						count = get_zf_days(code, 1, trade_date, 1, stk_list)
 					else:
@@ -351,7 +385,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 								zt_st = 'T'
 						if stk_list[0]<CX_DAYS:
 							stcsItem.s_large_cxzt += 1
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, zt_st, zt_price]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, zt_st, zt_price, volume, amount]
 						stcsItem.lst_large_non_yzcx_zt.append(list)
 					else:
 						#仅仅计算最后还是ZT的item
@@ -367,7 +401,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 								zt_st = 'T'
 						if stk_list[0]<CX_DAYS:
 							stcsItem.s_cxzt += 1
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, zt_st, zt_price]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, zt_st, zt_price, volume, amount]
 						stcsItem.lst_non_yzcx_zt.append(list)
 
 						'''	
@@ -392,7 +426,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 							stcsItem.s_large_dk_zt += 1
 							zt_st = 'K'
 							#print stcsItem.s_zthl,code,name,price,high,zt_price
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, zt_st, zt_price]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, zt_st, zt_price, volume, amount]
 						#print list
 						stcsItem.lst_large_non_yzcx_zthl.append(list)
 						if change_percent<=7:
@@ -408,7 +442,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 							stcsItem.s_dk_zt += 1
 							zt_st = 'K'
 							#print stcsItem.s_zthl,code,name,price,high,zt_price
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, zt_st, zt_price]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, zt_st, zt_price, volume, amount]
 						#print len(stcsItem.lst_non_yzcx_zthl)
 						#print list
 						stcsItem.lst_non_yzcx_zthl.append(list)
@@ -418,9 +452,9 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 						if price<open:
 							stcsItem.s_zt_o_gt_c += 1
 		if low==dt_price:
-			if b_ST==0:
+			if b_ST==0 or include_st:
 				tmArr = ['','']
-				#get_zdt_time(code, trade_date, dt_price, 1, tmArr)
+				get_zdt_time(code, trade_date, dt_price, 1, tmArr)
 				chuban = tmArr[0]
 				openban = tmArr[1]
 				dt_st = ''
@@ -454,7 +488,6 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 					count = getPreZDtDays(code, 2, preStat)
 				'''
 				if price==dt_price:
-					b_DT_P = 1
 					if bGetDays==1 or count==-1:
 						count = get_zf_days(code, 2, trade_date, 1, stk_list)
 					else:
@@ -471,7 +504,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 							stcsItem.s_large_cxdt += 1
 
 						#DT Data
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, dt_st, dt_price]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, dt_st, dt_price, volume, amount]
 						stcsItem.lst_large_dt.append(list)
 					else:
 						stcsItem.s_dt += 1
@@ -482,7 +515,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 							stcsItem.s_cxdt += 1
 
 						#DT Data
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, dt_st, dt_price]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, dt_st, dt_price, volume, amount]
 						stcsItem.lst_dt.append(list)
 				else:
 					#DTFT Data
@@ -497,7 +530,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 						if open==dt_price:
 							dt_st = 'K'
 
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, dt_st, dt_price]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, dt_st, dt_price, volume, amount]
 						stcsItem.lst_large_dtft.append(list)
 					else:
 						stcsItem.s_dtft += 1
@@ -505,7 +538,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 						if open==dt_price:
 							dt_st = 'K'
 
-						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, dt_st, dt_price]
+						list = [code, name, change_percent, price, open_percent, high_zf_percent, low_df_percent, count, stk_list[0], chuban, openban, dt_st, dt_price, volume, amount]
 						stcsItem.lst_dtft.append(list)
 	#统计开盘涨跌幅度
 	if open_percent>0:
@@ -543,18 +576,30 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 	#通过前5交易日、个股上市日期对比，判断是否是新股或者C字开头
 	zf_range = high_zf_percent-low_df_percent
 	cxFlag = 0
-	if is_large_fluc_market(code, name, trade_date):
+	if name.startswith('N'):
+		cxFlag = 1
+	elif is_large_fluc_market(code, name, trade_date):
 		if zf_range>=25.0:
 			mktDt = datetime.datetime.strptime(market_date, '%Y-%m-%d').date()
 			pre5Dt = datetime.datetime.strptime(pre5_date, '%Y-%m-%d').date()
 			if (mktDt-pre5Dt).days>0:
 				cxFlag=1
 			if change_percent>=12.0 and cxFlag==0:
-				list = [code, name, change_percent, price, zf_range]
+				list = [code, name, change_percent, price, zf_range, volume, amount]
 				stcsItem.lst_large_nb.append(list)
+				stcsItem.lst_nb.append(list)
+				if b_ZT_P==1:
+					stcsItem.lst_zt_nb.append(list)
+				else:
+					stcsItem.lst_non_zt_nb.append(list)
 			elif change_percent<=-12.0 and cxFlag==0:
-				list = [code, name, change_percent, price, zf_range]
+				list = [code, name, change_percent, price, zf_range, volume, amount]
 				stcsItem.lst_large_jc.append(list)
+				stcsItem.lst_jc.append(list)
+				if b_DT_P==1:
+					stcsItem.lst_dt_jc.append(list)
+				else:
+					stcsItem.lst_non_dt_jc.append(list)
 	else:
 		if zf_range>=15.0 and yzcx_flag==0:
 			mktDt = datetime.datetime.strptime(market_date, '%Y-%m-%d').date()
@@ -562,7 +607,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 			if (mktDt-pre5Dt).days>0:
 				cxFlag=1
 			if change_percent>=6.0 and cxFlag==0:
-				list = [code, name, change_percent, price, zf_range]
+				list = [code, name, change_percent, price, zf_range, volume, amount]
 				stcsItem.lst_nb.append(list)
 				if b_ZT_P==1:
 					stcsItem.lst_zt_nb.append(list)
@@ -570,7 +615,7 @@ def analyze_status(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tra
 					stcsItem.lst_non_zt_nb.append(list)
 				#print(code, b_ZT_P, change_percent)
 			elif change_percent<=-6.0 and cxFlag==0:
-				list = [code, name, change_percent, price, zf_range]
+				list = [code, name, change_percent, price, zf_range, volume, amount]
 				stcsItem.lst_jc.append(list)
 				if b_DT_P==1:
 					stcsItem.lst_dt_jc.append(list)

@@ -13,6 +13,23 @@ import string
 import datetime
 import platform
 import shutil
+
+# 清理所有控制字符（除 \t），防止 chuban/openban 时间里嵌入换行符导致 fmt 输出被切断
+def _clean_str(v):
+    if v is None:
+        return ''
+    s = str(v)
+    # 去掉 \r \n 和其他 0x00-0x1F 的控制字符，保留 \t
+    return re.sub(r'[\x00-\x08\x0a-\x1f]', '', s).strip()
+
+def _disp_width(s):
+    """GBK 显示宽度: 全角字符(W/F)按 2, 半角按 1"""
+    import unicodedata
+    return sum(2 if unicodedata.east_asian_width(c) in ('W', 'F') else 1 for c in s)
+
+def _pad_name(name, width=11):
+    """按显示宽度填充 name 列, 使中英混合(如 ST/*ST)名与 4 字中文名对齐"""
+    return name + ' ' * max(0, width - _disp_width(name))
 import getopt
 import chardet
 import pandas as pd
@@ -27,14 +44,13 @@ from internal.tingfupai import *
 from internal.url_dfcf.dc_hq_push import * 
 
 class Logger_IO(object): 
-	encoding = 'gbk'
 	def __init__(self, filename="Default.log"):
 		self.terminal = sys.stdout
-		self.log = open(filename, "w")
+		self.log = open(filename, "w", encoding='gbk')
 
 	def write(self, message):
 		if isinstance(message, bytes):
-			msg = message.decode('gbk', errors='replace')
+			msg = message.decode('utf-8', errors='replace')
 		elif isinstance(message, str):
 			msg = message
 		else:
@@ -45,6 +61,42 @@ class Logger_IO(object):
 	def flush(self):
 		self.log.flush()
 		self.terminal.flush()
+
+def _fmt_vol(v):
+	"""成交量格式化：万手为单位，智能选 W/Y，固定宽度7
+	<1亿手  →  W 整数   3万手→"    3W"  1123万手→" 1123W"
+	1~1000亿手 → Y 1位小数  110460万手→"  11.0Y"
+	≥1000亿手  → Y 无小数   2500000万手→"   250Y"
+	"""
+	try:
+		v = float(v)
+		if v >= 1000000:    # ≥1000亿手 → 千亿级，无小数
+			s = "%dY" % round(v / 10000.0)
+		elif v >= 10000:    # 1~1000亿手 → 亿手，1位小数
+			s = "%.1fY" % (v / 10000.0)
+		else:               # <1亿手 → 万手，整数
+			s = "%dW" % round(v)
+		return "%7s" % s
+	except:
+		return "     -  "
+
+def _fmt_amt(a):
+	"""成交额格式化：亿元为单位，智能选 Y，固定宽度8
+	<1亿    → 两位小数  0.35亿→"    0.35"
+	1~1000亿 → Y 1位小数  11.05亿→"    11.0Y"
+	≥1000亿  → Y 无小数   5000亿→"    5000Y"
+	"""
+	try:
+		a = float(a)
+		if a >= 1000:       # ≥1000亿 → 千亿级，无小数
+			s = "%dY" % round(a)
+		elif a >= 1:        # 1~1000亿 → 1位小数 + Y
+			s = "%.1fY" % a
+		else:               # <1亿 → 两位小数
+			s = "%.2f" % a
+		return "%8s" % s
+	except:
+		return "     -   "
 
 #和show_zt_info 合并, 通过 desc in ['DT','ZT']来区分判断
 def show_zt_info(zt_list, desc, fmt, outstr, pconfig):
@@ -63,33 +115,48 @@ def show_zt_info(zt_list, desc, fmt, outstr, pconfig):
 	print(outstr)
 	df = pd.DataFrame(zt_list)
 	if pconfig['SortByTime']==1:
-		if desc=="ZT":
-			df = df.sort_values(by=[9,7], ascending=True)
-		elif desc=="ZTHL":
+		if desc in ["ZT","ZTHL"]:
 			df = df.sort_values(by=[9,7], ascending=True)
 		else:
 			df = df.sort_values(by=[7], ascending=True)
 	else:
-		if desc=="ZT":
+		if desc in ["ZT","YZZT"]:
 			df = df.sort_values(by=[7,9], ascending=[False,True])
-		elif desc=="YZZT":
-			df = df.sort_values(by=[7], ascending=False)
 		elif desc=="ZTHL":
 			df = df.sort_values(by=[2,7], ascending=False)
 	i = 1
 	for index,itm_lst in df.iterrows():
-		#str = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d" % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7])
+		L = len(itm_lst)
 		cxFlag = ''
-		if itm_lst[8]<CX_DAYS:
-			cxFlag='CX'
+		try:
+			if float(itm_lst[8]) < CX_DAYS:
+				cxFlag = 'CX'
+		except:
+			pass
+		
+		# 根据 list 长度推断 volume/amount 索引
+		# len=11: YZZT/C_YZZT  → vol[9], amt[10]
+		# len=14: CZL_ZT/DT     → vol[12], amt[13]  (无 openban)
+		# len=15: ZT/ZTHL/DTFT  → vol[13], amt[14]  (有 openban)
+		if L == 11:
+			vol_idx, amt_idx = 9, 10
+		elif L == 14:
+			vol_idx, amt_idx = 12, 13
+		else:
+			vol_idx, amt_idx = 13, 14
+		
+		vol = _fmt_vol(float(itm_lst[vol_idx])/10000.0)
+		amt = _fmt_amt(float(itm_lst[amt_idx])/1e8)
+		
 		if desc=="YZZT":
-			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag)
+			s = fmt % (i,_clean_str(itm_lst[0]),_pad_name(_clean_str(itm_lst[1])),itm_lst[2],itm_lst[3],vol,amt,itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag)
 		elif desc=="ZT":
-			cxFlag += ' ' + itm_lst[10]
-			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9])
+			chuban_time = _clean_str(itm_lst[9])
+			s = fmt % (i,_clean_str(itm_lst[0]),_pad_name(_clean_str(itm_lst[1])),itm_lst[2],itm_lst[3],vol,amt,itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,chuban_time)
 		elif desc=="ZTHL":
-			cxFlag += ' ' + itm_lst[11]
-			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9],itm_lst[10])
+			chuban_time = _clean_str(itm_lst[9])
+			openban_time = _clean_str(itm_lst[10]) if L >= 15 else ''
+			s = fmt % (i,_clean_str(itm_lst[0]),_pad_name(_clean_str(itm_lst[1])),itm_lst[2],itm_lst[3],vol,amt,itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,chuban_time,openban_time)
 
 		print(s)
 		i += 1
@@ -111,34 +178,47 @@ def show_dt_info(dt_list, desc, fmt, outstr, pconfig):
 
 	df = pd.DataFrame(dt_list)
 	if pconfig['SortByTime']==1:
-		if desc=="DT":
-			df = df.sort_values(by=[9,7], ascending=True)
-		elif desc=="DTFT":
+		if desc in ["DT","DTFT"]:
 			df = df.sort_values(by=[9,7], ascending=True)
 		else:
 			df = df.sort_values(by=[7], ascending=True)
 	else:
-		if desc=="DT":
+		if desc in ["DT","YZDT"]:
 			df = df.sort_values(by=[7,9], ascending=[False,True])
-		elif desc=="YZDT":
-			df = df.sort_values(by=[7], ascending=False)
 		elif desc=="DTFT":
 			df = df.sort_values(by=[2,7], ascending=False)
 	i = 1
 
 	print(s)
 	for index,itm_lst in df.iterrows():
+		L = len(itm_lst)
 		cxFlag = ''
-		if itm_lst[8]<CX_DAYS:
-			cxFlag='CX'
+		try:
+			if float(itm_lst[8]) < CX_DAYS:
+				cxFlag = 'CX'
+		except:
+			pass
+		
+		# 根据 list 长度推断 volume/amount 索引（和 show_zt_info 完全对称）
+		if L == 11:
+			vol_idx, amt_idx = 9, 10
+		elif L == 14:
+			vol_idx, amt_idx = 12, 13
+		else:
+			vol_idx, amt_idx = 13, 14
+		
+		vol = _fmt_vol(float(itm_lst[vol_idx])/10000.0)
+		amt = _fmt_amt(float(itm_lst[amt_idx])/1e8)
+		
 		if desc=="YZDT":
-			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag)
+			s = fmt % (i,_clean_str(itm_lst[0]),_pad_name(_clean_str(itm_lst[1])),itm_lst[2],itm_lst[3],vol,amt,itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag)
 		elif desc=="DT":
-			cxFlag += ' ' + itm_lst[10]
-			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9])
+			chuban_time = _clean_str(itm_lst[9])
+			s = fmt % (i,_clean_str(itm_lst[0]),_pad_name(_clean_str(itm_lst[1])),itm_lst[2],itm_lst[3],vol,amt,itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,chuban_time)
 		elif desc=="DTFT":
-			cxFlag += ' ' + itm_lst[11]
-			s = fmt % (i,itm_lst[0],itm_lst[1],itm_lst[2],itm_lst[3],itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,itm_lst[9],itm_lst[10])
+			chuban_time = _clean_str(itm_lst[9])
+			openban_time = _clean_str(itm_lst[10]) if L >= 15 else ''
+			s = fmt % (i,_clean_str(itm_lst[0]),_pad_name(_clean_str(itm_lst[1])),itm_lst[2],itm_lst[3],vol,amt,itm_lst[4],itm_lst[5],itm_lst[6],itm_lst[7],cxFlag,chuban_time,openban_time)
 
 		print(s)
 		i += 1
@@ -146,7 +226,7 @@ def show_dt_info(dt_list, desc, fmt, outstr, pconfig):
 			break
 	print(endstr)
 
-#fmt1 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
+#fmt1 = "%2d %6s %s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
 def show_tuishi_info(tuis_list, fmt):
 	number=len(tuis_list)
 	
@@ -213,7 +293,7 @@ def handle_gainian_dfcf(trade_date):
 	if obj["data"]["total"]<100:
 		print("Get DFCF GaiNian fail")
 		return
-	file = open(dcGaiNian, "w+")
+	file = open(dcGaiNian, "w+", encoding='gbk')
 	file.write(content)
 	file.close()
 	
@@ -442,7 +522,7 @@ def show_report(stcsItem, today_open, st_dict, sysstr, trade_date, beginTm, conf
 	print('')
 
 	lst_zt_sort = sorted(stcsItem.lst_zt_nb, reverse=True, key=lambda x:x[4])
-	lst_not_zt_sort = sorted(stcsItem.lst_non_zt_nb, reverse=False, key=lambda x:x[2])
+	lst_not_zt_sort = sorted(stcsItem.lst_non_zt_nb, reverse=True, key=lambda x:x[2])
 	s = ''
 	if len(stcsItem.lst_nb)>0:
 		print("NB:")
@@ -472,11 +552,11 @@ def show_report(stcsItem, today_open, st_dict, sysstr, trade_date, beginTm, conf
 		tol_str = "Total( %d = %d + %d	YZ: %d=%d(%d)+%d   %d CXZT,%d CXDT ):"
 		print(tol_str % (stcsItem.s_zt, len(stcsItem.lst_non_yzcx_yzzt), len(stcsItem.lst_non_yzcx_zt),
 			stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt))
-		print("id %6s %-12s	%-10s %-9s %-8s %-8s %-8s %-8s" % ("code","name","change","price","opn_p","hgh_p","low_p","z_d"))
+		print("id %6s %-11s	%-10s %-9s %7s %8s %-8s %-8s %-8s %-8s" % ("code","name","change","price","vol","amt","opn_p","hgh_p","low_p","z_d"))
 
-		fmt1 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
-		fmt2 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s"
-		fmt3 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s %9s"
+		fmt1 = "%2d %6s %s	%8.2f %8.2f %7s %8s %8.2f %8.2f %8.2f %4d %3s"
+		fmt2 = "%2d %6s %s	%8.2f %8.2f %7s %8s %8.2f %8.2f %8.2f %4d %3s %9s"
+		fmt3 = "%2d %6s %s	%8.2f %8.2f %7s %8s %8.2f %8.2f %8.2f %4d %3s %9s %9s"
 		fmt_dw = "Total DT (%d)		DTFT (%d)==(%d)================================="
 
 		outstr = "YZZT  [%d]:" % (len(stcsItem.lst_non_yzcx_yzzt))
@@ -561,8 +641,7 @@ if __name__=='__main__':
 		
 		show_idx = ['000001', '399001', '399005', '399006','399678']
 		rt_path = '../data/entry/realtime/'
-		fmt_date = '%d-%02d-%02d' %(beginTm.year, beginTm.month, beginTm.day)
-		rt_flname = rt_path + "rt_" + fmt_date + ".txt"
+		rt_flname = rt_path + "rt_" + trade_date + ".txt"
 		
 		for idx, mode in enumerate([('q', {"TuiShi":1, "SortByTime":0, "Exchange":0, "NoDetail":0, "NoLog":0, "NotAllInfo":0}),
 		                            ('qt', {"TuiShi":1, "SortByTime":1, "Exchange":0, "NoDetail":0, "NoLog":0, "NotAllInfo":0}),
@@ -572,7 +651,7 @@ if __name__=='__main__':
 			
 			# Reset log file for this mode
 			sys.stdout.log.close()
-			sys.stdout.log = open(flname, "w")
+			sys.stdout.log = open(flname, "w", encoding='gbk')
 			
 			# Output: TIME, index, date, report (same as separate execution)
 			t_fmt = '%d-%02d-%02d %02d:%02d'
@@ -588,17 +667,18 @@ if __name__=='__main__':
 			# Save to rt file with separator (same as separate execution)
 			if param_config["NoLog"]==0:
 				sys.stdout.flush()
-				log = open(flname, 'r')
+				log = open(flname, 'r', encoding='gbk')
 				content = log.read()
 				log.close()
-				baklog = open(rt_flname, 'a')
+				baklog = open(rt_flname, 'a', encoding='gbk')
 				baklog.write('#####V2#######################################################\n')
-				baklog.write(content)
-				baklog.write('\n')
+				baklog.write(content.rstrip('\r\n') + '\n')
 				baklog.close()
 		
-		tmp_file = rt_path + "b_rt.txt"
-		shutil.copy(rt_flname, tmp_file)
+		if param_config["NoLog"]==0:
+			tmp_file = rt_path + "b_rt.txt"
+			if os.path.exists(rt_flname):
+				shutil.copy(rt_flname, tmp_file)
 		
 		endTm = datetime.datetime.now()
 		handle_gainian_dfcf(trade_date)
@@ -749,7 +829,7 @@ if __name__=='__main__':
 		print('')
 
 		lst_zt_sort = sorted(stcsItem.lst_zt_nb, reverse=True, key=lambda x:x[4])
-		lst_not_zt_sort = sorted(stcsItem.lst_non_zt_nb, reverse=False, key=lambda x:x[2])
+		lst_not_zt_sort = sorted(stcsItem.lst_non_zt_nb, reverse=True, key=lambda x:x[2])
 		s = ''
 		if len(stcsItem.lst_nb)>0:
 			print("NB:")
@@ -779,11 +859,12 @@ if __name__=='__main__':
 			tol_str = "Total( %d = %d + %d	YZ: %d=%d(%d)+%d   %d CXZT,%d CXDT ):"
 			print(tol_str % (stcsItem.s_zt, len(stcsItem.lst_non_yzcx_yzzt), len(stcsItem.lst_non_yzcx_zt),
 				stcsItem.s_yzzt, cx_yz, stcsItem.s_cx_yzzt, non_cx_yz, stcsItem.s_cxzt, stcsItem.s_cxdt))
-			print("id %6s %-12s	%-10s %-9s %-8s %-8s %-8s %-8s" % ("code","name","change","price","opn_p","hgh_p","low_p","z_d"))
+			print("id %6s %-11s	%-10s %-9s %7s %8s %-8s %-8s %-8s %-8s" % ("code","name","change","price","vol","amt","opn_p","hgh_p","low_p","z_d"))
+			print('')
 
-			fmt1 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s"
-			fmt2 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s"
-			fmt3 = "%2d %6s %-7s	%8.2f %8.2f %8.2f %8.2f %8.2f %4d %3s %9s %9s"
+			fmt1 = "%2d %6s %s	%8.2f %8.2f %7s %8s %8.2f %8.2f %8.2f %4d %3s"
+			fmt2 = "%2d %6s %s	%8.2f %8.2f %7s %8s %8.2f %8.2f %8.2f %4d %3s %9s"
+			fmt3 = "%2d %6s %s	%8.2f %8.2f %7s %8s %8.2f %8.2f %8.2f %4d %3s %9s %9s"
 			fmt_dw = "Total DT (%d)		DTFT (%d)==(%d)================================="
 
 			outstr = "YZZT  [%d]:" % (len(stcsItem.lst_non_yzcx_yzzt))
@@ -829,17 +910,15 @@ if __name__=='__main__':
 				show_tuishi_info(st_dict['tui_stk'], fmt1)
 		if param_config["NoLog"]==0:
 			sys.stdout.flush()
-			log = open(flname, 'r')
+			log = open(flname, 'r', encoding='gbk')
 			content = log.read()
 			log.close()
 
-			fmt_time = '%d-%02d-%02d' %(beginTm.year, beginTm.month, beginTm.day)
 			path = '../data/entry/realtime/'
-			flname = path + "rt_" + fmt_time + ".txt"
-			baklog = open(flname, 'a')
+			flname = path + "rt_" + trade_date + ".txt"
+			baklog = open(flname, 'a', encoding='gbk')
 			baklog.write('#####V2#######################################################\n')
-			baklog.write(content)
-			baklog.write('\n')
+			baklog.write(content.rstrip('\r\n') + '\n')
 			baklog.close()
 
 			tmp_file = path + "b_rt.txt"

@@ -52,6 +52,7 @@ from internal.url_sina.sina_inf import *
 from internal.url_163.service_163 import *
 from internal.price_limit import *
 from internal.global_var import *
+from internal.limit_rules import get_limit_pct, get_limit_price
 
 STK_ZT = 1<<0
 STK_DT = 1<<1
@@ -124,15 +125,9 @@ def analyze_status2(st_dict, code, name, props, stcsItem, preStat, yzcx_flag, tr
 	high_zf_percent = spc_round2(h_percent,2)
 	low_df_percent = spc_round2(l_percent,2)
 
-	#获取ZT
-	if b_ST==1:
-		zt_price1 = pre_close * 1.1
-		dt_price1 = pre_close * 0.9
-	else:
-		zt_price1 = pre_close * 1.1
-		dt_price1 = pre_close * 0.9
-	zt_price = spc_round2(zt_price1,2)
-	dt_price = spc_round2(dt_price1,2)
+	#获取ZT/DT（统一从 limit_rules 读取，带历史回溯）
+	zt_pct, dt_pct, market = get_limit_pct(code, name, trade_date)
+	zt_price, dt_price = get_limit_price(pre_close, zt_pct, dt_pct)
 	#print name, pre_close, zt_price, dt_price
 
 	bGetDays = 0

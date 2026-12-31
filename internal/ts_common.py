@@ -942,7 +942,9 @@ def check_cx(code):
 
 #分析时间得到ZT时间，上午or下午
 def zt_time_analyze(chuban, stcsItem):
-	timeObj = re.match(r'(\d{2}):(\d{2})', chuban)
+	timeObj = re.match(r'(\d{2}):(\d{2})', str(chuban))
+	if timeObj is None:
+		return
 	hour = int(timeObj.group(1))
 	minute = int(timeObj.group(2))
 	if hour<=11:

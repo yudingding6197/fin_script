@@ -389,9 +389,8 @@ def get_k5_data_bysn(code, fenshi=5, ma='no', len=240):
 	LOOP_COUNT=0
 	while LOOP_COUNT<3:
 		try:
-			#stockData = urllib2.urlopen(url).read()
 			req = urllib2.Request(url, headers=headers)
-			res_data = urllib2.urlopen(req)
+			res_data = urllib2.urlopen(req, timeout=5)  # 加 timeout 避免并发阻塞
 			stockData = res_data.read()
 		except:
 			LOOP_COUNT += 1

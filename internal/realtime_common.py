@@ -58,7 +58,9 @@ URL_TYPE = 2
 #分析时间得到ZT时间，上午or下午
 # TODO:
 def zt_time_analyze(code, chuban, stcsItem):
-	timeObj = re.match(r'(\d{2}):(\d{2})', chuban)
+	timeObj = re.match(r'(\d{2}):(\d{2})', str(chuban))
+	if timeObj is None:
+		return
 	hour = int(timeObj.group(1))
 	minute = int(timeObj.group(2))
 	#print code, chuban
@@ -248,11 +250,19 @@ def get_stk_code_by_dfcf(new_st_list, st='C', sr=-1, ps=80):
 		item.join()
 	
 	threadIdx = 0
+	# 去重: 4线程并发翻页时东财排序字段实时变化, 页间可能重复
+	seen_codes = set()
 	for threadIdx in range(len(qryThread)):
 		if qryThread[threadIdx] == []:
 			print ("Warning: Empty data")
 			exit(0)
-		new_st_list.extend(qryThread[threadIdx])
+		for item in qryThread[threadIdx]:
+			# line 格式: "rank,code,name,...", props[1]=code
+			code = item.split(',')[1] if ',' in item else item
+			if code in seen_codes:
+				continue
+			seen_codes.add(code)
+			new_st_list.append(item)
 	'''
 	while 1:
 		bnext = get_each_page_data1(new_st_list, curpage, st, sr, ps)
@@ -343,9 +353,13 @@ def get_all_stock_data_list(new_st_list, src='sina'):
 	threadIdx = 0
 	for threadIdx in range(len(qryThread)):
 		if qryThread[threadIdx] == []:
-			print ("Warning: Empty data")
-			exit(0)
+			print(f"Warning: thread {threadIdx} Empty data, skipping")
+			continue
 		new_st_list.extend(qryThread[threadIdx])
+
+	if len(new_st_list) == 0:
+		print("Error: get_all_stock_data_list got no data from any thread")
+		return
 
 	#名称修正：新浪接口对部分股票返回注册全称，用腾讯简称替换
 	fix_short_names_byTX(new_st_list)

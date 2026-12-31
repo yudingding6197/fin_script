@@ -316,13 +316,13 @@ def handle_fetched_stk_data_bySina(new_st_list, dicJson):
 		props[1] = item['symbol'][2:]
 		props[2] = item['name']
 		props[3] = item['trade']
-		props[8] = item['volume']
+		props[4] = item.get('amount', '0')   # 成交额（元），之前是空的
+		props[8] = item['volume']            # 成交量（手）
 		props[9] = item['settlement']
 		props[10] = item['open']
 		props[11] = item['high']
 		props[12] = item['low']
-		#market_dt = "%d" % (item['f26'])
-		props[25] = "2020-10-10"
+		props[25] = "2000-01-01"  # 占位，analyze_status 已用 trade_date 参数覆盖
 		#if props[1] in ["603014","603118","603843","688588","000407","000851","300018","300131","300353"]:
 		#	print item
 

@@ -280,21 +280,21 @@ else:
 print('')
 
 str = ''
-list = stcsItem.lst_nb
-if len(list)>0:
+list = sorted(stcsItem.lst_zt_nb, reverse=True, key=lambda x:x[4])
+list += sorted(stcsItem.lst_non_zt_nb, reverse=True, key=lambda x:x[2])
+if len(stcsItem.lst_nb)>0:
 	print("NB:")
-	for i in range(0, len(list)):
-		itm_lst = list[i]
+	for itm_lst in list:
 		str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
 		str += str1
 	print(str)
 
 str = ''
-list = stcsItem.lst_jc
-if len(list)>0:
+list = sorted(stcsItem.lst_dt_jc, reverse=True, key=lambda x:x[4])
+list += sorted(stcsItem.lst_non_dt_jc, reverse=False, key=lambda x:x[2])
+if len(stcsItem.lst_jc)>0:
 	print("JC:")
-	for i in range(0, len(list)):
-		itm_lst = list[i]
+	for itm_lst in list:
 		str1 = "%s(%.2f%%, %.2f%%), " % (itm_lst[1], itm_lst[2], itm_lst[4])
 		str += str1
 	print(str)
@@ -333,9 +333,8 @@ if param_config["NoLog"]==0:
 	content = log.read()
 	log.close()
 
-	fmt_time = '%d-%02d-%02d' %(cur.year, cur.month, cur.day)
 	path = '../data/entry/realtime/'
-	flname = path + "rt_" + fmt_time + ".txt"
+	flname = path + "rt_" + trade_date + ".txt"
 	baklog = open(flname, 'a')
 	baklog.write('#####V2#######################################################\n')
 	baklog.write(content)
